@@ -25,6 +25,8 @@
       </mat-card-content>
     </mat-card>
 
+    <app-ecg-insights [report]="r" />
+
     @if (durationMs() > 0) {
       <app-ecg-chart
         [recordId]="id"

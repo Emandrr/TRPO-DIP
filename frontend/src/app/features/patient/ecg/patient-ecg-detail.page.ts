@@ -7,10 +7,11 @@ import { EcgRecord, EcgReport } from '../../../core/api/api.models';
 import { EcgApiService } from '../../../core/api/ecg-api.service';
 import { RU } from '../../../core/i18n/ru';
 import { EcgChartComponent } from '../../../shared/ecg/ecg-chart.component';
+import { EcgInsightsComponent } from '../../../shared/ecg/ecg-insights.component';
 
 @Component({
   selector: 'app-patient-ecg-detail-page',
-  imports: [MatCardModule, MatButtonModule, RouterLink, DatePipe, EcgChartComponent],
+  imports: [MatCardModule, MatButtonModule, RouterLink, DatePipe, EcgChartComponent, EcgInsightsComponent],
   templateUrl: './patient-ecg-detail.page.html',
   styleUrl: './patient-ecg-detail.page.scss',
 })

@@ -24,6 +24,7 @@ public sealed class EcgUploadService(
         string fileName,
         Stream content,
         long? contentLength,
+        bool useNeuralNetwork = false,
         CancellationToken cancellationToken = default)
     {
         var patient = await db.Patients.AsNoTracking()
@@ -118,7 +119,7 @@ public sealed class EcgUploadService(
 
                     record.Status = EcgRecordStatus.Queued;
                     await db.SaveChangesAsync(cancellationToken);
-                    await analysisService.EnqueueAsync(recordId, cancellationToken: cancellationToken);
+                    await analysisService.EnqueueAsync(recordId, useNeuralNetwork, cancellationToken);
                 }
                 catch (Exception ex)
                 {

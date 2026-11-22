@@ -24,7 +24,8 @@ public sealed class EcgRecordsController(
     public async Task<IActionResult> Upload(
         [FromForm] Guid deviceId,
         IFormFile? file,
-        CancellationToken cancellationToken)
+        [FromQuery] bool useNeuralNetwork = false,
+        CancellationToken cancellationToken = default)
     {
         if (file is null || file.Length == 0)
         {
@@ -51,6 +52,7 @@ public sealed class EcgRecordsController(
                 file.FileName,
                 stream,
                 file.Length,
+                useNeuralNetwork,
                 cancellationToken);
             return Accepted(result);
         }

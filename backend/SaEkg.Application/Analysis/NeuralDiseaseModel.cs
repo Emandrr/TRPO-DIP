@@ -1,7 +1,12 @@
+using System.Reflection;
+using System.Text.Json;
+
 namespace SaEkg.Application.Analysis;
 
 public static class NeuralDiseaseModel
 {
+    private static readonly TrainedNetwork Network = TrainedNetwork.Load();
+
     public static IReadOnlyList<DiseaseScore> Predict(
         AnalysisSummary summary,
         IReadOnlyList<DetectedAnomaly> anomalies)
@@ -15,55 +20,129 @@ public static class NeuralDiseaseModel
             .DefaultIfEmpty(0)
             .Max();
 
-        var input = new[]
-        {
+        return Network.Predict(
+        [
             (hr - 80.0) / 40.0,
             (qtc - 430.0) / 50.0,
             pause,
             st / 0.15
-        };
-
-        var hidden = new[]
-        {
-            Sigmoid(Dot(input, [3.0, 0.0, 0.0, 0.0]) - 0.5),
-            Sigmoid(Dot(input, [-3.0, 0.0, 0.2, 0.0]) - 0.5),
-            Sigmoid(Dot(input, [0.0, 3.0, 0.0, 0.0]) - 0.4),
-            Sigmoid(Dot(input, [0.0, 0.0, 2.0, 2.5]) - 1.2)
-        };
-
-        var scores = new (string Code, string Title, double Logit)[]
-        {
-            ("SINUS_TACH", "Синусовая тахикардия", Dot(hidden, [4.0, -1.0, 0.0, 0.0]) - 2.0),
-            ("SINUS_BRADY", "Синусовая брадикардия", Dot(hidden, [-1.0, 4.0, 0.0, 0.5]) - 2.0),
-            ("LONG_QTC", "Удлинённый QTc", Dot(hidden, [0.0, 0.0, 4.0, 0.0]) - 2.0),
-            ("ST_DEVIATION", "Отклонение ST", Dot(hidden, [0.0, 0.0, 0.0, 4.0]) - 2.0)
-        };
-
-        return scores
-            .Select(s => new DiseaseScore(s.Code, s.Title, Math.Round(Sigmoid(s.Logit), 4)))
-            .ToArray();
+        ]);
     }
 
-    private static double Dot(IReadOnlyList<double> left, IReadOnlyList<double> right)
+    private sealed class TrainedNetwork
     {
-        var sum = 0.0;
-        for (var i = 0; i < left.Count; i++)
+        private readonly double[][] _hiddenWeights;
+        private readonly double[] _hiddenBias;
+        private readonly double[][] _outputWeights;
+        private readonly double[] _outputBias;
+        private readonly (string Code, string Title)[] _labels;
+
+        private TrainedNetwork(
+            double[][] hiddenWeights,
+            double[] hiddenBias,
+            double[][] outputWeights,
+            double[] outputBias,
+            (string Code, string Title)[] labels)
         {
-            sum += left[i] * right[i];
+            _hiddenWeights = hiddenWeights;
+            _hiddenBias = hiddenBias;
+            _outputWeights = outputWeights;
+            _outputBias = outputBias;
+            _labels = labels;
         }
 
-        return sum;
+        public static TrainedNetwork Load()
+        {
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(
+                "SaEkg.Application.Analysis.disease-model.json")
+                ?? throw new InvalidOperationException("Файл обученной модели disease-model.json не найден.");
+
+            var file = JsonSerializer.Deserialize<ModelFile>(stream, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            }) ?? throw new InvalidOperationException("Файл обученной модели пуст.");
+
+            if (file.HiddenWeights.Length == 0
+                || file.HiddenWeights.Length != file.HiddenBias.Length
+                || file.OutputWeights.Length == 0
+                || file.OutputWeights.Length != file.OutputBias.Length
+                || file.OutputWeights.Length != file.Labels.Length)
+            {
+                throw new InvalidOperationException("Файл обученной модели имеет несогласованные размеры.");
+            }
+
+            var inputSize = file.HiddenWeights[0].Length;
+            if (file.HiddenWeights.Any(row => row.Length != inputSize)
+                || file.OutputWeights.Any(row => row.Length != file.HiddenWeights.Length))
+            {
+                throw new InvalidOperationException("Файл обученной модели имеет несогласованные размеры.");
+            }
+
+            return new TrainedNetwork(
+                file.HiddenWeights,
+                file.HiddenBias,
+                file.OutputWeights,
+                file.OutputBias,
+                file.Labels.Select(x => (x.Code, x.Title)).ToArray());
+        }
+
+        public DiseaseScore[] Predict(double[] input)
+        {
+            var hidden = new double[_hiddenBias.Length];
+            for (var h = 0; h < hidden.Length; h++)
+            {
+                var sum = _hiddenBias[h];
+                var row = _hiddenWeights[h];
+                for (var i = 0; i < input.Length; i++)
+                {
+                    sum += row[i] * input[i];
+                }
+
+                hidden[h] = Sigmoid(sum);
+            }
+
+            var scores = new DiseaseScore[_outputBias.Length];
+            for (var o = 0; o < scores.Length; o++)
+            {
+                var sum = _outputBias[o];
+                var row = _outputWeights[o];
+                for (var h = 0; h < hidden.Length; h++)
+                {
+                    sum += row[h] * hidden[h];
+                }
+
+                var label = _labels[o];
+                scores[o] = new DiseaseScore(label.Code, label.Title, Math.Round(Sigmoid(sum), 4));
+            }
+
+            return scores;
+        }
+
+        private static double Sigmoid(double x)
+        {
+            if (x >= 0)
+            {
+                var z = Math.Exp(-x);
+                return 1.0 / (1.0 + z);
+            }
+
+            var e = Math.Exp(x);
+            return e / (1.0 + e);
+        }
     }
 
-    private static double Sigmoid(double x)
+    private sealed class ModelFile
     {
-        if (x >= 0)
-        {
-            var z = Math.Exp(-x);
-            return 1.0 / (1.0 + z);
-        }
+        public double[][] HiddenWeights { get; set; } = [];
+        public double[] HiddenBias { get; set; } = [];
+        public double[][] OutputWeights { get; set; } = [];
+        public double[] OutputBias { get; set; } = [];
+        public LabelFile[] Labels { get; set; } = [];
+    }
 
-        var e = Math.Exp(x);
-        return e / (1.0 + e);
+    private sealed class LabelFile
+    {
+        public string Code { get; set; } = "";
+        public string Title { get; set; } = "";
     }
 }

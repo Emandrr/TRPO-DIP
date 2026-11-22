@@ -137,6 +137,35 @@ export interface EcgGap {
   reason: string;
 }
 
+export interface DiseaseScore {
+  code: string;
+  title: string;
+  probability: number;
+}
+
+export interface RhythmMarkov {
+  states: string[];
+  transitions: number[][];
+  stationary: number[];
+  steps: number;
+}
+
+export interface VariabilityMetrics {
+  sdnnMs: number | null;
+  rmssdMs: number | null;
+  pnn50: number | null;
+  sd1Ms: number | null;
+  sd2Ms: number | null;
+  qtcFridericia: number | null;
+  qtcFramingham: number | null;
+  qtcHodges: number | null;
+}
+
+export interface MathematicalModel {
+  rhythm: RhythmMarkov;
+  variability: VariabilityMetrics;
+}
+
 export interface EcgReport {
   id: string;
   recordId: string;
@@ -158,4 +187,6 @@ export interface EcgReport {
   };
   gaps: EcgGap[];
   anomalies: EcgAnomaly[];
+  predictions?: DiseaseScore[];
+  model?: MathematicalModel | null;
 }
