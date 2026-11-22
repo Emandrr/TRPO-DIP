@@ -7,6 +7,16 @@ import { EcgRecord, EcgReport } from '../../../core/api/api.models';
 import { EcgApiService } from '../../../core/api/ecg-api.service';
 import { RU } from '../../../core/i18n/ru';
 import { EcgChartComponent } from '../../../shared/ecg/ecg-chart.component';
+import {
+  failureLabel,
+  metric,
+  offsetClock,
+  patientWaitText,
+  recordStatusLabel,
+  recordingDuration,
+  reportStatusLabel,
+  unusableText,
+} from '../../../shared/format/clinical';
 
 @Component({
   selector: 'app-patient-ecg-detail-page',
@@ -19,6 +29,13 @@ export class PatientEcgDetailPage implements OnInit, OnDestroy {
   private readonly api = inject(EcgApiService);
   private readonly route = inject(ActivatedRoute);
   readonly record = signal<EcgRecord | null>(null);
+  readonly statusLabel = recordStatusLabel;
+  readonly reportLabel = reportStatusLabel;
+  readonly unusable = unusableText;
+  readonly metric = metric;
+  readonly clock = offsetClock;
+  readonly failure = failureLabel;
+  readonly waitText = patientWaitText;
   readonly report = signal<EcgReport | null>(null);
   private timer: number | null = null;
   id = '';
@@ -36,6 +53,10 @@ export class PatientEcgDetailPage implements OnInit, OnDestroy {
     if (this.timer !== null) {
       window.clearInterval(this.timer);
     }
+  }
+
+  duration(row: EcgRecord): string {
+    return recordingDuration(row.startedAt, row.endedAt);
   }
 
   durationMs(): number {

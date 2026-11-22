@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -14,6 +14,16 @@ import { RU } from '../../../core/i18n/ru';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { EcgChartComponent } from '../../../shared/ecg/ecg-chart.component';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
+import {
+  doctorWaitText,
+  failureLabel,
+  metric,
+  offsetClock,
+  recordStatusLabel,
+  recordingDuration,
+  reportStatusLabel,
+  unusableText,
+} from '../../../shared/format/clinical';
 import {
   optionalMultilineValidator,
   requiredLineValidator,
@@ -37,7 +47,7 @@ import {
   templateUrl: './doctor-ecg-detail.page.html',
   styleUrl: './doctor-ecg-detail.page.scss',
 })
-export class DoctorEcgDetailPage implements OnInit {
+export class DoctorEcgDetailPage implements OnInit, OnDestroy {
   readonly t = RU;
   private readonly route = inject(ActivatedRoute);
   private readonly ecgApi = inject(EcgApiService);
@@ -52,6 +62,14 @@ export class DoctorEcgDetailPage implements OnInit {
   readonly report = signal<EcgReport | null>(null);
   readonly selectedAnomalies = signal<Set<string>>(new Set());
   readonly busy = signal(false);
+  readonly statusLabel = recordStatusLabel;
+  readonly reportLabel = reportStatusLabel;
+  readonly unusable = unusableText;
+  readonly metric = metric;
+  readonly clock = offsetClock;
+  readonly failure = failureLabel;
+  readonly waitText = doctorWaitText;
+  private pollTimer: number | null = null;
 
   readonly decisionForm = this.fb.nonNullable.group({
     comment: ['', [optionalMultilineValidator()]],
@@ -67,6 +85,14 @@ export class DoctorEcgDetailPage implements OnInit {
     this.patientId = this.route.snapshot.paramMap.get('patientId') ?? '';
     this.recordId = this.route.snapshot.paramMap.get('recordId') ?? '';
     this.reload();
+  }
+
+  ngOnDestroy(): void {
+    this.stopPoll();
+  }
+
+  duration(row: EcgRecord): string {
+    return recordingDuration(row.startedAt, row.endedAt);
   }
 
   durationMs(): number {
@@ -85,6 +111,25 @@ export class DoctorEcgDetailPage implements OnInit {
 
   canDecide(): boolean {
     return this.report()?.status === 'Pending';
+  }
+
+  analysisBusy(): boolean {
+    const status = this.record()?.status;
+    return this.busy() || status === 'Queued' || status === 'Processing' || status === 'Validating';
+  }
+
+  reanalyze(): void {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.ecgApi.reanalyze(this.recordId).subscribe({
+      next: () => {
+        this.notifications.success(this.t.reanalyzeQueued);
+        this.pollUntilSettled();
+      },
+      error: () => this.busy.set(false),
+    });
   }
 
   toggleAnomaly(id: string, checked: boolean): void {
@@ -171,6 +216,32 @@ export class DoctorEcgDetailPage implements OnInit {
           this.notifications.success(this.t.saved);
         },
       });
+  }
+
+  private pollUntilSettled(): void {
+    this.stopPoll();
+    this.pollTimer = window.setInterval(() => {
+      this.ecgApi.getRecord(this.recordId).subscribe({
+        next: (record) => {
+          this.record.set(record);
+          if (record.status === 'Done' || record.status === 'Failed') {
+            this.stopPoll();
+            this.busy.set(false);
+            this.ecgApi.getReport(this.recordId).subscribe({
+              next: (report) => this.report.set(report),
+              error: () => this.report.set(null),
+            });
+          }
+        },
+      });
+    }, 1500);
+  }
+
+  private stopPoll(): void {
+    if (this.pollTimer !== null) {
+      window.clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
   }
 
   private reload(): void {

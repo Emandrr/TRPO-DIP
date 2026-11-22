@@ -8,6 +8,7 @@ import { AdminApiService, AdminUser } from '../../../core/api/admin-api.service'
 import { Diagnosis, MedicalCard } from '../../../core/api/api.models';
 import { MedicalApiService } from '../../../core/api/medical-api.service';
 import { RU } from '../../../core/i18n/ru';
+import { ageText, formatRuDate, personName, sexLabel } from '../../../shared/format/clinical';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
 
@@ -28,6 +29,10 @@ export class AdminMedicalPage implements OnInit {
   readonly patients = signal<AdminUser[]>([]);
   readonly card = signal<MedicalCard | null>(null);
   readonly diagnoses = signal<Diagnosis[]>([]);
+  readonly ruDate = formatRuDate;
+  readonly age = ageText;
+  readonly sex = sexLabel;
+  readonly name = personName;
 
   readonly form = this.fb.nonNullable.group({
     patientId: ['', Validators.required],

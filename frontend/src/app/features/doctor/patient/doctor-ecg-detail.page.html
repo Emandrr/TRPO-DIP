@@ -5,17 +5,55 @@
 } @else {
   <h1>{{ record()!.originalFilename }}</h1>
   <mat-card>
-    <mat-card-content class="grid">
-      <div><span>{{ t.status }}</span><strong>{{ record()!.status }}</strong></div>
+    <mat-card-content class="facts">
+      <div><span>{{ t.status }}</span><strong>{{ statusLabel(record()!.status) }}</strong></div>
       <div><span>{{ t.uploadedAt }}</span><strong>{{ record()!.uploadedAt | date: 'dd.MM.yyyy HH:mm' }}</strong></div>
-      @if (report(); as r) {
-        <div><span>{{ t.reportTitle }}</span><strong>{{ r.status }}</strong></div>
-        <div><span>ЧСС ср.</span><strong>{{ r.summary.hrMean ?? '—' }}</strong></div>
+      <div>
+        <span>{{ t.interval }}</span>
+        <strong>{{ record()!.startedAt | date: 'dd.MM.yyyy HH:mm' }} – {{ record()!.endedAt | date: 'HH:mm:ss' }}</strong>
+      </div>
+      <div><span>{{ t.duration }}</span><strong>{{ duration(record()!) }}</strong></div>
+      <div><span>{{ t.sampleCount }}</span><strong>{{ record()!.sampleCount }}</strong></div>
+      <div><span>{{ t.unusable }}</span><strong>{{ unusable(record()!.unusableRatio) }}</strong></div>
+      @if (failure(record()!.failureCode); as reason) {
+        <div><span>{{ t.statusFailed }}</span><strong>{{ reason }}</strong></div>
       }
     </mat-card-content>
   </mat-card>
 
+  <mat-card class="decision">
+    <mat-card-content class="actions">
+      <button mat-flat-button color="primary" type="button" [disabled]="analysisBusy()" (click)="reanalyze()">
+        {{ report() ? t.reanalyze : t.analyze }}
+      </button>
+    </mat-card-content>
+  </mat-card>
+
   @if (report(); as r) {
+    <h2>{{ t.measurements }}</h2>
+    <mat-card>
+      <mat-card-content class="facts">
+        <div><span>{{ t.lead }}</span><strong>{{ r.lead }}</strong></div>
+        <div><span>{{ t.reportTitle }}</span><strong>{{ reportLabel(r.status) }}</strong></div>
+        <div><span>{{ t.hrMin }}</span><strong>{{ metric(r.summary.hrMin) }}</strong></div>
+        <div><span>{{ t.hrMean }}</span><strong>{{ metric(r.summary.hrMean) }}</strong></div>
+        <div><span>{{ t.hrMax }}</span><strong>{{ metric(r.summary.hrMax) }}</strong></div>
+        <div><span>{{ t.rrMean }}</span><strong>{{ metric(r.summary.rrMean) }}</strong></div>
+        <div><span>{{ t.qtcMean }}</span><strong>{{ metric(r.summary.qtcMean) }}</strong></div>
+        <div><span>{{ t.cycles }}</span><strong>{{ r.summary.cyclesTotal }}</strong></div>
+        <div><span>{{ t.cyclesUndetermined }}</span><strong>{{ r.summary.cyclesUndetermined }}</strong></div>
+      </mat-card-content>
+    </mat-card>
+
+    @if (durationMs() > 0) {
+      <app-ecg-chart
+        [recordId]="recordId"
+        [durationMs]="durationMs()"
+        [anomalies]="r.anomalies"
+        [gaps]="r.gaps"
+      />
+    }
+
     @if (canDecide()) {
       <mat-card class="decision">
         <mat-card-content>
@@ -37,15 +75,6 @@
       </mat-card>
     }
 
-    @if (durationMs() > 0) {
-      <app-ecg-chart
-        [recordId]="recordId"
-        [durationMs]="durationMs()"
-        [anomalies]="r.anomalies"
-        [gaps]="r.gaps"
-      />
-    }
-
     <mat-card class="diag">
       <mat-card-header>
         <mat-card-title>{{ t.createDiagnosis }}</mat-card-title>
@@ -65,7 +94,7 @@
             <input matInput formControlName="diagnosedOn" />
           </mat-form-field>
 
-          <h3>{{ t.anomalies }}</h3>
+          <h3>{{ t.events }}</h3>
           @if (r.anomalies.length === 0) {
             <p>{{ t.noAnomalies }}</p>
           } @else {
@@ -75,7 +104,7 @@
                   [checked]="selectedAnomalies().has(a.id)"
                   (change)="toggleAnomaly(a.id, $event.checked)"
                 >
-                  {{ a.title }} ({{ a.startMs }}–{{ a.endMs }} мс)
+                  {{ a.title }} · {{ clock(a.startMs) }}–{{ clock(a.endMs) }}
                 </mat-checkbox>
               }
             </div>
@@ -85,5 +114,7 @@
         </form>
       </mat-card-content>
     </mat-card>
+  } @else {
+    <p class="hint">{{ waitText(record()!.status, record()!.failureCode) }}</p>
   }
 }

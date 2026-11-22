@@ -26,13 +26,14 @@
 
 @if (form.controls.doctorId.value) {
   <h2>{{ t.doctorPatients }}</h2>
+  <p class="hint">{{ t.assignedCount }}: {{ linked().length }}</p>
   @if (linked().length === 0) {
     <p>{{ t.noPatients }}</p>
   } @else {
     <ul>
       @for (p of linked(); track p.patientId) {
         <li>
-          {{ p.lastName || '' }} {{ p.firstName || '' }} · {{ p.email }}
+          {{ name(p.lastName, p.firstName) }} · {{ p.email }}
           <button mat-button color="warn" type="button" (click)="unassign(p.patientId)">{{ t.delete }}</button>
         </li>
       }

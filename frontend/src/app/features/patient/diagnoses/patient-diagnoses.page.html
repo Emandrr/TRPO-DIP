@@ -10,11 +10,14 @@
       <mat-expansion-panel>
         <mat-expansion-panel-header>
           <mat-panel-title>{{ item.diagnosis.title }}</mat-panel-title>
-          <mat-panel-description>{{ t.diagnosedOn }}: {{ item.diagnosis.diagnosedOn }}</mat-panel-description>
+          <mat-panel-description>{{ t.diagnosedOn }}: {{ ruDate(item.diagnosis.diagnosedOn) }}</mat-panel-description>
         </mat-expansion-panel-header>
 
         @if (item.diagnosis.description) {
           <p>{{ item.diagnosis.description }}</p>
+        }
+        @if (item.diagnosis.recordId) {
+          <p><a [routerLink]="['/patient/ecg', item.diagnosis.recordId]">{{ t.linkedExam }}</a></p>
         }
 
         <h3>{{ t.recommendations }}</h3>
@@ -41,7 +44,7 @@
             @for (p of item.prescriptions; track p.id) {
               <li>
                 <strong>{{ p.drugName }}</strong>
-                <div>{{ t.period }}: {{ p.startDate }} — {{ p.endDate }}</div>
+                <div>{{ t.period }}: {{ ruDate(p.startDate) }} — {{ ruDate(p.endDate) }}</div>
                 @if (p.comment) {
                   <div>{{ p.comment }}</div>
                 }

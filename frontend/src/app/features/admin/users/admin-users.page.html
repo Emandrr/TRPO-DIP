@@ -10,8 +10,8 @@
       <mat-form-field appearance="outline">
         <mat-label>{{ t.role }}</mat-label>
         <mat-select formControlName="role">
-          <mat-option value="Doctor">Doctor</mat-option>
-          <mat-option value="Admin">Admin</mat-option>
+          <mat-option value="Doctor">{{ t.roleDoctor }}</mat-option>
+          <mat-option value="Admin">{{ t.roleAdmin }}</mat-option>
         </mat-select>
       </mat-form-field>
       <button mat-flat-button color="primary" type="submit">{{ t.create }}</button>
@@ -28,33 +28,47 @@
   </mat-card>
 }
 
-<table mat-table [dataSource]="users()" class="table">
-  <ng-container matColumnDef="email">
-    <th mat-header-cell *matHeaderCellDef>{{ t.email }}</th>
-    <td mat-cell *matCellDef="let row">{{ row.email }}</td>
-  </ng-container>
-  <ng-container matColumnDef="role">
-    <th mat-header-cell *matHeaderCellDef>{{ t.role }}</th>
-    <td mat-cell *matCellDef="let row">{{ row.role }}</td>
-  </ng-container>
-  <ng-container matColumnDef="blocked">
-    <th mat-header-cell *matHeaderCellDef>{{ t.blocked }}</th>
-    <td mat-cell *matCellDef="let row">{{ row.isBlocked ? t.yes : t.no }}</td>
-  </ng-container>
-  <ng-container matColumnDef="createdAt">
-    <th mat-header-cell *matHeaderCellDef>{{ t.createdAt }}</th>
-    <td mat-cell *matCellDef="let row">{{ row.createdAt | date: 'dd.MM.yyyy' }}</td>
-  </ng-container>
-  <ng-container matColumnDef="actions">
-    <th mat-header-cell *matHeaderCellDef></th>
-    <td mat-cell *matCellDef="let row" class="actions">
-      <button mat-button type="button" (click)="toggleBlock(row)">{{ row.isBlocked ? t.unblock : t.block }}</button>
-      <button mat-button type="button" (click)="resetPassword(row)">{{ t.tempPassword }}</button>
-      @if (row.role === 'Patient') {
-        <button mat-button type="button" (click)="setConsent(row)">{{ t.consent }}</button>
-      }
-    </td>
-  </ng-container>
-  <tr mat-header-row *matHeaderRowDef="columns"></tr>
-  <tr mat-row *matRowDef="let row; columns: columns"></tr>
-</table>
+@if (users().length > 0) {
+  <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+    <mat-label>{{ t.search }}</mat-label>
+    <input matInput [value]="query()" (input)="onQuery($event)" />
+  </mat-form-field>
+}
+
+@if (users().length > 0 && visible().length === 0) {
+  <p>{{ t.nothingFound }}</p>
+} @else if (visible().length > 0) {
+  <p class="hint">{{ t.total }}: {{ visible().length }}</p>
+  <div class="table-wrap">
+    <table mat-table [dataSource]="visible()" class="table">
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>{{ t.email }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.email }}</td>
+      </ng-container>
+      <ng-container matColumnDef="role">
+        <th mat-header-cell *matHeaderCellDef>{{ t.role }}</th>
+        <td mat-cell *matCellDef="let row">{{ role(row.role) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="blocked">
+        <th mat-header-cell *matHeaderCellDef>{{ t.blocked }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.isBlocked ? t.yes : t.no }}</td>
+      </ng-container>
+      <ng-container matColumnDef="createdAt">
+        <th mat-header-cell *matHeaderCellDef>{{ t.createdAt }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.createdAt | date: 'dd.MM.yyyy' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let row" class="actions">
+          <button mat-button type="button" (click)="toggleBlock(row)">{{ row.isBlocked ? t.unblock : t.block }}</button>
+          <button mat-button type="button" (click)="resetPassword(row)">{{ t.tempPassword }}</button>
+          @if (row.role === 'Patient') {
+            <button mat-button type="button" (click)="setConsent(row)">{{ t.consent }}</button>
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  </div>
+}

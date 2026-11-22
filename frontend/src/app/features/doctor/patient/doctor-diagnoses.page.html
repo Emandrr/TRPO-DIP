@@ -30,11 +30,16 @@
       <mat-expansion-panel>
         <mat-expansion-panel-header>
           <mat-panel-title>{{ item.diagnosis.title }}</mat-panel-title>
-          <mat-panel-description>{{ item.diagnosis.diagnosedOn }}</mat-panel-description>
+          <mat-panel-description>{{ ruDate(item.diagnosis.diagnosedOn) }}</mat-panel-description>
         </mat-expansion-panel-header>
 
         @if (item.diagnosis.description) {
           <p>{{ item.diagnosis.description }}</p>
+        }
+        @if (item.diagnosis.recordId) {
+          <p>
+            <a [routerLink]="['/doctor/patients', patientId, 'ecg', item.diagnosis.recordId]">{{ t.linkedExam }}</a>
+          </p>
         }
         <button mat-stroked-button color="warn" type="button" (click)="deleteDiagnosis(item.diagnosis.id)">
           {{ t.delete }}
@@ -68,7 +73,7 @@
           <ul>
             @for (p of item.prescriptions; track p.id) {
               <li>
-                <strong>{{ p.drugName }}</strong> · {{ p.startDate }} — {{ p.endDate }}
+                <strong>{{ p.drugName }}</strong> · {{ ruDate(p.startDate) }} — {{ ruDate(p.endDate) }}
                 <button mat-button color="warn" type="button" (click)="deletePrescription(p.id)">{{ t.delete }}</button>
               </li>
             }

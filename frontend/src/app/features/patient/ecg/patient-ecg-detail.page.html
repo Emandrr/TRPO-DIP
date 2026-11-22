@@ -5,25 +5,51 @@
 } @else {
   <h1>{{ record()!.originalFilename }}</h1>
   <mat-card>
-    <mat-card-content class="grid">
-      <div><span>{{ t.status }}</span><strong>{{ record()!.status }}</strong></div>
+    <mat-card-content class="facts">
+      <div><span>{{ t.status }}</span><strong>{{ statusLabel(record()!.status) }}</strong></div>
       <div><span>{{ t.uploadedAt }}</span><strong>{{ record()!.uploadedAt | date: 'dd.MM.yyyy HH:mm' }}</strong></div>
-      <div><span>samples</span><strong>{{ record()!.sampleCount }}</strong></div>
-      @if (record()!.failureCode) {
-        <div><span>failure</span><strong>{{ record()!.failureCode }}</strong></div>
+      <div><span>{{ t.interval }}</span><strong>{{ record()!.startedAt | date: 'dd.MM.yyyy HH:mm' }} – {{ record()!.endedAt | date: 'HH:mm:ss' }}</strong></div>
+      <div><span>{{ t.duration }}</span><strong>{{ duration(record()!) }}</strong></div>
+      <div><span>{{ t.sampleCount }}</span><strong>{{ record()!.sampleCount }}</strong></div>
+      <div><span>{{ t.unusable }}</span><strong>{{ unusable(record()!.unusableRatio) }}</strong></div>
+      @if (failure(record()!.failureCode); as reason) {
+        <div><span>{{ t.statusFailed }}</span><strong>{{ reason }}</strong></div>
       }
     </mat-card-content>
   </mat-card>
 
   @if (report(); as r) {
-    <h2>Отчёт</h2>
+    <h2>{{ t.measurements }}</h2>
     <mat-card>
-      <mat-card-content class="grid">
-        <div><span>Отведение</span><strong>{{ r.lead }}</strong></div>
-        <div><span>ЧСС ср.</span><strong>{{ r.summary.hrMean ?? '—' }}</strong></div>
-        <div><span>Аномалии</span><strong>{{ r.anomalies.length }}</strong></div>
+      <mat-card-content class="facts">
+        <div><span>{{ t.lead }}</span><strong>{{ r.lead }}</strong></div>
+        <div><span>{{ t.reportTitle }}</span><strong>{{ reportLabel(r.status) }}</strong></div>
+        <div><span>{{ t.hrMin }}</span><strong>{{ metric(r.summary.hrMin) }}</strong></div>
+        <div><span>{{ t.hrMean }}</span><strong>{{ metric(r.summary.hrMean) }}</strong></div>
+        <div><span>{{ t.hrMax }}</span><strong>{{ metric(r.summary.hrMax) }}</strong></div>
+        <div><span>{{ t.rrMean }}</span><strong>{{ metric(r.summary.rrMean) }}</strong></div>
+        <div><span>{{ t.qtcMean }}</span><strong>{{ metric(r.summary.qtcMean) }}</strong></div>
+        <div><span>{{ t.cycles }}</span><strong>{{ r.summary.cyclesTotal }}</strong></div>
+        <div><span>{{ t.cyclesUndetermined }}</span><strong>{{ r.summary.cyclesUndetermined }}</strong></div>
       </mat-card-content>
     </mat-card>
+
+    <h2>{{ t.events }}</h2>
+    @if (r.anomalies.length === 0) {
+      <p class="hint">{{ t.noAnomalies }}</p>
+    } @else {
+      <ul class="events">
+        @for (a of r.anomalies; track a.id) {
+          <li>
+            <strong>{{ a.title }}</strong>
+            <span> {{ clock(a.startMs) }}–{{ clock(a.endMs) }}</span>
+            @if (a.valueMax != null) {
+              <span> · {{ a.valueMin }}…{{ a.valueMax }} {{ a.unit }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
 
     @if (durationMs() > 0) {
       <app-ecg-chart
@@ -33,5 +59,7 @@
         [gaps]="r.gaps"
       />
     }
+  } @else {
+    <p class="hint">{{ waitText(record()!.status) }}</p>
   }
 }

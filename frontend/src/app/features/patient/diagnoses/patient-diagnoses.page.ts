@@ -1,12 +1,14 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Diagnosis, Prescription, Recommendation } from '../../../core/api/api.models';
 import { MedicalApiService } from '../../../core/api/medical-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { RU } from '../../../core/i18n/ru';
+import { formatRuDate } from '../../../shared/format/clinical';
 
 interface DiagnosisBundle {
   diagnosis: Diagnosis;
@@ -16,7 +18,7 @@ interface DiagnosisBundle {
 
 @Component({
   selector: 'app-patient-diagnoses-page',
-  imports: [MatCardModule, MatExpansionModule],
+  imports: [MatCardModule, MatExpansionModule, RouterLink],
   templateUrl: './patient-diagnoses.page.html',
   styleUrl: './patient-diagnoses.page.scss',
 })
@@ -25,6 +27,7 @@ export class PatientDiagnosesPage implements OnInit {
   private readonly api = inject(MedicalApiService);
   private readonly auth = inject(AuthService);
   readonly items = signal<DiagnosisBundle[]>([]);
+  readonly ruDate = formatRuDate;
   readonly loading = signal(true);
 
   ngOnInit(): void {

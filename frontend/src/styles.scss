@@ -22,3 +22,67 @@ body {
   margin: 0;
   height: 100%;
 }
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.page-head h1,
+.page-head h2 {
+  margin: 0;
+}
+
+.search {
+  width: min(100%, 22rem);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.85rem;
+}
+
+.facts div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.facts span,
+.hint {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.hint {
+  margin: 0.35rem 0 0;
+}
+
+.reqs {
+  margin: 0;
+  padding-left: 1.15rem;
+}
+
+.reqs li + li {
+  margin-top: 0.25rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.events {
+  margin: 0;
+  padding-left: 1.15rem;
+}
+
+.events li + li {
+  margin-top: 0.45rem;
+}
+
+.events span {
+  color: rgba(0, 0, 0, 0.6);
+}

@@ -20,10 +20,12 @@
       @if (!card()) {
         <p>{{ t.noMedicalCard }}</p>
       } @else {
-        <p>
-          {{ card()!.lastName }} {{ card()!.firstName }} {{ card()!.middleName || '' }} ·
-          {{ card()!.birthDate }} · {{ card()!.sex }}
-        </p>
+        <div class="facts">
+          <div><span>{{ t.fio }}</span><strong>{{ name(card()!.lastName, card()!.firstName, card()!.middleName) }}</strong></div>
+          <div><span>{{ t.birthDate }}</span><strong>{{ ruDate(card()!.birthDate) }}</strong></div>
+          <div><span>{{ t.age }}</span><strong>{{ age(card()!.birthDate) }}</strong></div>
+          <div><span>{{ t.sex }}</span><strong>{{ sex(card()!.sex) }}</strong></div>
+        </div>
         <button mat-stroked-button color="warn" type="button" (click)="deleteCard()">{{ t.delete }}</button>
       }
     </mat-card-content>
@@ -36,7 +38,10 @@
     <ul>
       @for (d of diagnoses(); track d.id) {
         <li>
-          <strong>{{ d.title }}</strong> · {{ d.diagnosedOn }}
+          <strong>{{ d.title }}</strong> · {{ ruDate(d.diagnosedOn) }}
+          @if (d.description) {
+            <div>{{ d.description }}</div>
+          }
           <button mat-button color="warn" type="button" (click)="deleteDiagnosis(d.id)">{{ t.delete }}</button>
         </li>
       }
