@@ -1,0 +1,71 @@
+<mat-card class="block">
+  <mat-card-header>
+    <mat-card-title>{{ t.predictionsTitle }}</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    @if (predictions.length === 0) {
+      <p class="muted">{{ t.noPredictions }}</p>
+    } @else {
+      <ul class="scores">
+        @for (item of predictions; track item.code) {
+          <li>
+            <span>{{ item.title }}</span>
+            <strong>{{ percent(item.probability) }}</strong>
+          </li>
+        }
+      </ul>
+    }
+  </mat-card-content>
+</mat-card>
+
+@if (report.model; as model) {
+  <mat-card class="block">
+    <mat-card-header>
+      <mat-card-title>{{ t.mathTitle }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <h3>{{ t.markovTitle }}</h3>
+      <p class="muted">{{ t.transitionCount }}: {{ model.rhythm.steps }}</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              @for (state of model.rhythm.states; track state) {
+                <th>{{ stateLabel(state) }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of model.rhythm.transitions; track $index; let i = $index) {
+              <tr>
+                <th>{{ stateLabel(model.rhythm.states[i]) }}</th>
+                @for (cell of row; track $index) {
+                  <td>{{ num(cell, 3) }}</td>
+                }
+              </tr>
+            }
+            <tr>
+              <th>{{ t.stationary }}</th>
+              @for (cell of model.rhythm.stationary; track $index) {
+                <td>{{ num(cell, 3) }}</td>
+              }
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>{{ t.variabilityTitle }}</h3>
+      <dl class="metrics">
+        <div><dt>{{ t.sdnn }}</dt><dd>{{ num(model.variability.sdnnMs) }}</dd></div>
+        <div><dt>{{ t.rmssd }}</dt><dd>{{ num(model.variability.rmssdMs) }}</dd></div>
+        <div><dt>{{ t.pnn50 }}</dt><dd>{{ model.variability.pnn50 == null ? '—' : percent(model.variability.pnn50) }}</dd></div>
+        <div><dt>{{ t.sd1 }}</dt><dd>{{ num(model.variability.sd1Ms) }}</dd></div>
+        <div><dt>{{ t.sd2 }}</dt><dd>{{ num(model.variability.sd2Ms) }}</dd></div>
+        <div><dt>{{ t.qtcFridericia }}</dt><dd>{{ num(model.variability.qtcFridericia) }}</dd></div>
+        <div><dt>{{ t.qtcFramingham }}</dt><dd>{{ num(model.variability.qtcFramingham) }}</dd></div>
+        <div><dt>{{ t.qtcHodges }}</dt><dd>{{ num(model.variability.qtcHodges) }}</dd></div>
+      </dl>
+    </mat-card-content>
+  </mat-card>
+}

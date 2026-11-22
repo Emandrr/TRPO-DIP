@@ -16,6 +16,19 @@
   </mat-card>
 
   @if (report(); as r) {
+    <mat-card class="decision">
+      <mat-card-content class="actions">
+        <mat-checkbox [checked]="useNetwork()" (change)="useNetwork.set($event.checked)">
+          {{ t.useNeuralNetwork }}
+        </mat-checkbox>
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="reanalyze()">
+          {{ t.reanalyze }}
+        </button>
+      </mat-card-content>
+    </mat-card>
+
+    <app-ecg-insights [report]="r" />
+
     @if (canDecide()) {
       <mat-card class="decision">
         <mat-card-content>

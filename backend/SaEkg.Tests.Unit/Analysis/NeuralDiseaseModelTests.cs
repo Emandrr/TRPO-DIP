@@ -33,6 +33,19 @@ public class NeuralDiseaseModelTests
     }
 
     [Fact]
+    public void St_shift_raises_deviation_score()
+    {
+        var summary = new AnalysisSummary(75, 75, 75, 800, 420, 1, 10, 0);
+        var calm = NeuralDiseaseModel.Predict(summary, []);
+        var shifted = NeuralDiseaseModel.Predict(summary,
+        [
+            new DetectedAnomaly("ST", "High", "Смещение ST", 0, 60, 0.2, 0.2, "мВ", "0.1", 1)
+        ]);
+        Score(shifted, "ST_DEVIATION").Should().BeGreaterThan(Score(calm, "ST_DEVIATION"));
+        Score(shifted, "ST_DEVIATION").Should().BeGreaterThan(0.5);
+    }
+
+    [Fact]
     public void Disabled_network_leaves_predictions_empty()
     {
         var result = EcgAnalyzer.Analyze([], [], "male", useNeuralNetwork: false);

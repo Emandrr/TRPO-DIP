@@ -1,0 +1,75 @@
+.block {
+  margin: 1rem 0;
+}
+
+.muted {
+  margin: 0;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.scores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.scores li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+h3:first-child {
+  margin-top: 0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  padding: 0.35rem 0.5rem;
+  text-align: right;
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.metrics div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+dt {
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.85rem;
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+}
