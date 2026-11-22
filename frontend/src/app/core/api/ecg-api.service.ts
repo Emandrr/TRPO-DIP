@@ -22,8 +22,8 @@ export class EcgApiService {
   getSignal(id: string, fromMs: number, toMs: number, maxPoints = 2000): Observable<DownsampledPoint[]> {
     return this.http.get<DownsampledPoint[]>(`/api/v1/ecg-records/${id}/signal`, {
       params: {
-        fromMs: String(fromMs),
-        toMs: String(toMs),
+        fromMs: String(Math.round(fromMs)),
+        toMs: String(Math.round(toMs)),
         maxPoints: String(maxPoints),
       },
     });
