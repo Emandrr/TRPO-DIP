@@ -436,6 +436,59 @@ namespace SaEkg.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SaEkg.Domain.Entities.EcgMark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("EndOffsetMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("end_offset_ms");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("label");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("RecordId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("record_id");
+
+                    b.Property<long>("StartOffsetMs")
+                        .HasColumnType("bigint")
+                        .HasColumnName("start_offset_ms");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ecg_marks");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_ecg_marks_author_id");
+
+                    b.HasIndex("RecordId", "StartOffsetMs")
+                        .HasDatabaseName("ix_ecg_marks_record_id_start_offset_ms");
+
+                    b.ToTable("ecg_marks", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ecg_marks_range", "end_offset_ms > start_offset_ms AND start_offset_ms >= 0");
+                        });
+                });
+
             modelBuilder.Entity("SaEkg.Domain.Entities.EcgRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1000,6 +1053,27 @@ namespace SaEkg.Infrastructure.Persistence.Migrations
                     b.Navigation("Record");
                 });
 
+            modelBuilder.Entity("SaEkg.Domain.Entities.EcgMark", b =>
+                {
+                    b.HasOne("SaEkg.Domain.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ecg_marks_users_author_id");
+
+                    b.HasOne("SaEkg.Domain.Entities.EcgRecord", "Record")
+                        .WithMany("Marks")
+                        .HasForeignKey("RecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ecg_marks_ecg_records_record_id");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Record");
+                });
+
             modelBuilder.Entity("SaEkg.Domain.Entities.EcgRecord", b =>
                 {
                     b.HasOne("SaEkg.Domain.Entities.Device", "Device")
@@ -1121,6 +1195,8 @@ namespace SaEkg.Infrastructure.Persistence.Migrations
                     b.Navigation("Diagnoses");
 
                     b.Navigation("Gaps");
+
+                    b.Navigation("Marks");
                 });
 
             modelBuilder.Entity("SaEkg.Domain.Entities.Patient", b =>
