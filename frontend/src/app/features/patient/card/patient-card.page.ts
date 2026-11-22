@@ -4,6 +4,7 @@ import { MedicalCard } from '../../../core/api/api.models';
 import { MedicalApiService } from '../../../core/api/medical-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { RU } from '../../../core/i18n/ru';
+import { ageText, formatRuDate, personName, sexLabel } from '../../../shared/format/clinical';
 
 @Component({
   selector: 'app-patient-card-page',
@@ -16,6 +17,10 @@ export class PatientCardPage implements OnInit {
   private readonly api = inject(MedicalApiService);
   private readonly auth = inject(AuthService);
   readonly card = signal<MedicalCard | null>(null);
+  readonly name = (card: MedicalCard) => personName(card.lastName, card.firstName, card.middleName);
+  readonly age = ageText;
+  readonly sex = sexLabel;
+  readonly ruDate = formatRuDate;
   readonly missing = signal(false);
   readonly loading = signal(true);
 

@@ -16,6 +16,16 @@ import { EcgChartComponent } from '../../../shared/ecg/ecg-chart.component';
 import { EcgInsightsComponent } from '../../../shared/ecg/ecg-insights.component';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
 import {
+  doctorWaitText,
+  failureLabel,
+  metric,
+  offsetClock,
+  recordStatusLabel,
+  recordingDuration,
+  reportStatusLabel,
+  unusableText,
+} from '../../../shared/format/clinical';
+import {
   optionalMultilineValidator,
   requiredLineValidator,
   ruDateValidator,
@@ -55,6 +65,13 @@ export class DoctorEcgDetailPage implements OnInit, OnDestroy {
   readonly selectedAnomalies = signal<Set<string>>(new Set());
   readonly busy = signal(false);
   readonly useNetwork = signal(false);
+  readonly statusLabel = recordStatusLabel;
+  readonly reportLabel = reportStatusLabel;
+  readonly unusable = unusableText;
+  readonly metric = metric;
+  readonly clock = offsetClock;
+  readonly failure = failureLabel;
+  readonly waitText = doctorWaitText;
   private pollTimer: number | null = null;
 
   readonly decisionForm = this.fb.nonNullable.group({
@@ -77,6 +94,10 @@ export class DoctorEcgDetailPage implements OnInit, OnDestroy {
     this.stopPoll();
   }
 
+  duration(row: EcgRecord): string {
+    return recordingDuration(row.startedAt, row.endedAt);
+  }
+
   durationMs(): number {
     const report = this.report();
     if (report) {
@@ -93,6 +114,11 @@ export class DoctorEcgDetailPage implements OnInit, OnDestroy {
 
   canDecide(): boolean {
     return this.report()?.status === 'Pending';
+  }
+
+  analysisBusy(): boolean {
+    const status = this.record()?.status;
+    return this.busy() || status === 'Queued' || status === 'Processing' || status === 'Validating';
   }
 
   reanalyze(): void {

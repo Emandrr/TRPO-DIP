@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -8,6 +8,7 @@ import { MatTableModule } from '@angular/material/table';
 import { Device } from '../../../core/api/api.models';
 import { AdminApiService } from '../../../core/api/admin-api.service';
 import { RU } from '../../../core/i18n/ru';
+import { matchesQuery } from '../../../shared/format/clinical';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
 
@@ -32,7 +33,13 @@ export class AdminDevicesPage implements OnInit {
   private readonly confirm = inject(ConfirmService);
 
   readonly devices = signal<Device[]>([]);
-  readonly columns = ['name', 'serialNumber', 'model', 'actions'];
+  readonly query = signal('');
+  readonly columns = ['name', 'serialNumber', 'model', 'description', 'actions'];
+  readonly visible = computed(() =>
+    this.devices().filter((row) =>
+      matchesQuery(this.query(), row.name, row.serialNumber, row.model, row.description),
+    ),
+  );
 
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -43,6 +50,10 @@ export class AdminDevicesPage implements OnInit {
 
   ngOnInit(): void {
     this.reload();
+  }
+
+  onQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
   }
 
   reload(): void {

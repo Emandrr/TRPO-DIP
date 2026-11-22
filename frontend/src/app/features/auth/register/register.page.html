@@ -19,6 +19,7 @@
         <mat-form-field appearance="outline">
           <mat-label>{{ t.password }}</mat-label>
           <input matInput type="password" formControlName="password" autocomplete="new-password" />
+          <mat-hint>{{ t.passwordPolicy }}</mat-hint>
           @if (form.controls.password.hasError('required')) {
             <mat-error>{{ t.required }}</mat-error>
           } @else if (form.controls.password.hasError('passwordPolicy')) {

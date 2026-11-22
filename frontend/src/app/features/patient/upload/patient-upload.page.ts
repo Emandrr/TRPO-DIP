@@ -11,6 +11,7 @@ import { ApiError, Device } from '../../../core/api/api.models';
 import { EcgApiService } from '../../../core/api/ecg-api.service';
 import { RU } from '../../../core/i18n/ru';
 import { NotificationService } from '../../../core/notifications/notification.service';
+import { formatBytes } from '../../../shared/format/clinical';
 
 @Component({
   selector: 'app-patient-upload-page',
@@ -37,6 +38,7 @@ export class PatientUploadPage implements OnInit {
   readonly dragOver = signal(false);
   readonly busy = signal(false);
   readonly csvHint = signal<string | null>(null);
+  readonly bytes = formatBytes;
 
   readonly form = this.fb.nonNullable.group({
     deviceId: ['', Validators.required],

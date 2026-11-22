@@ -2,12 +2,21 @@
 
 <mat-card>
   <mat-card-content>
+    <h2>{{ t.uploadRulesTitle }}</h2>
+    <ul class="reqs">
+      <li>{{ t.uploadRuleLead }}</li>
+      <li>{{ t.uploadRuleStep }}</li>
+      <li>{{ t.uploadRuleDuration }}</li>
+      <li>{{ t.uploadRuleUnusable }}</li>
+    </ul>
+    <p class="hint">{{ t.uploadNext }}</p>
+
     <form [formGroup]="form" (ngSubmit)="submit()" class="form">
       <mat-form-field appearance="outline">
         <mat-label>{{ t.selectDevice }}</mat-label>
         <mat-select formControlName="deviceId">
           @for (d of devices(); track d.id) {
-            <mat-option [value]="d.id">{{ d.name }} ({{ d.serialNumber }})</mat-option>
+            <mat-option [value]="d.id">{{ d.name }} · {{ d.serialNumber }}@if (d.model) { · {{ d.model }} }</mat-option>
           }
         </mat-select>
       </mat-form-field>
@@ -20,8 +29,9 @@
         (drop)="onDrop($event)"
       >
         <p>{{ t.dropHint }}</p>
-        @if (file()) {
-          <strong>{{ file()!.name }}</strong>
+        @if (file(); as selected) {
+          <strong>{{ selected.name }}</strong>
+          <div>{{ bytes(selected.size) }}</div>
         }
         <input type="file" accept=".csv,text/csv" (change)="onFileInput($event)" />
       </div>

@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { AdminApiService, AdminUser } from '../../../core/api/admin-api.service';
 import { RU } from '../../../core/i18n/ru';
+import { personName } from '../../../shared/format/clinical';
 import { NotificationService } from '../../../core/notifications/notification.service';
 
 @Component({
@@ -25,6 +26,7 @@ export class AdminAssignmentsPage implements OnInit {
   readonly linked = signal<{ patientId: string; email: string; lastName: string | null; firstName: string | null }[]>(
     [],
   );
+  readonly name = personName;
 
   readonly form = this.fb.nonNullable.group({
     doctorId: ['', Validators.required],
