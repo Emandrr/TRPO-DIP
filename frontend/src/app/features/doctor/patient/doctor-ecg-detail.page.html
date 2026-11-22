@@ -4,6 +4,17 @@
   <p>…</p>
 } @else {
   <h1>{{ record()!.originalFilename }}</h1>
+  @if (report(); as r) {
+    @if (durationMs() > 0) {
+      <app-ecg-chart
+        [recordId]="recordId"
+        [durationMs]="durationMs()"
+        [heartRate]="r.summary.hrMean"
+        [anomalies]="r.anomalies"
+        [gaps]="r.gaps"
+      />
+    }
+  }
   <mat-card>
     <mat-card-content class="facts">
       <div><span>{{ t.status }}</span><strong>{{ statusLabel(record()!.status) }}</strong></div>
@@ -30,16 +41,6 @@
   </mat-card>
 
   @if (report(); as r) {
-    @if (durationMs() > 0) {
-      <app-ecg-chart
-        [recordId]="recordId"
-        [durationMs]="durationMs()"
-        [heartRate]="r.summary.hrMean"
-        [anomalies]="r.anomalies"
-        [gaps]="r.gaps"
-      />
-    }
-
     <h2>{{ t.measurements }}</h2>
     <mat-card>
       <mat-card-content class="facts">
