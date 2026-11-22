@@ -111,15 +111,12 @@ test.describe('Analysis UI', () => {
     test.skip(testInfo.project.name !== 'chromium', 'UI once on chromium');
   });
 
-  test('upload page has a neural-network checkbox', async ({ page }) => {
+  test('upload page leaves filtering to the doctor', async ({ page }) => {
     await signIn(page, 'Patient');
     await mockApi(page);
     await page.goto('/patient/upload');
-    const box = page.getByRole('checkbox', { name: 'Прогноз заболеваний нейросетью' });
-    await expect(box).toBeVisible();
-    await expect(box).not.toBeChecked();
-    await box.check();
-    await expect(box).toBeChecked();
+    await expect(page.getByText('Фильтрацию и анализ запускает врач')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Прогноз заболеваний нейросетью' })).toHaveCount(0);
   });
 
   test('doctor report shows the network score and the math model', async ({ page }) => {

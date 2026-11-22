@@ -13,7 +13,6 @@ namespace SaEkg.Infrastructure.Services;
 public sealed class EcgUploadService(
     SaEkgDbContext db,
     IEcgSignalStore signalStore,
-    IEcgAnalysisService analysisService,
     ILogger<EcgUploadService> logger) : IEcgUploadService
 {
     private readonly CsvValidator _validator = new();
@@ -24,7 +23,6 @@ public sealed class EcgUploadService(
         string fileName,
         Stream content,
         long? contentLength,
-        bool useNeuralNetwork = false,
         CancellationToken cancellationToken = default)
     {
         var patient = await db.Patients.AsNoTracking()
@@ -117,9 +115,8 @@ public sealed class EcgUploadService(
                         await signalStore.AppendRawSamplesAsync(recordId, batch, cancellationToken);
                     }
 
-                    record.Status = EcgRecordStatus.Queued;
+                    record.Status = EcgRecordStatus.Uploaded;
                     await db.SaveChangesAsync(cancellationToken);
-                    await analysisService.EnqueueAsync(recordId, useNeuralNetwork, cancellationToken);
                 }
                 catch (Exception ex)
                 {
@@ -155,7 +152,6 @@ public sealed class EcgUploadService(
         string fileName,
         Stream content,
         long? contentLength,
-        bool useNeuralNetwork,
         CancellationToken cancellationToken = default)
     {
         var record = await db.EcgRecords
@@ -280,7 +276,18 @@ public sealed class EcgUploadService(
             }
         }
 
-        await analysisService.ReanalyzeAsync(recordId, useNeuralNetwork, cancellationToken);
+        await signalStore.DeleteFilteredAndFiducialsAsync(recordId, cancellationToken);
+        var reports = await db.AnalysisReports.Where(x => x.RecordId == recordId).ToListAsync(cancellationToken);
+        foreach (var report in reports)
+        {
+            var anomalies = await db.Anomalies.Where(a => a.ReportId == report.Id).ToListAsync(cancellationToken);
+            db.Anomalies.RemoveRange(anomalies);
+            db.AnalysisReports.Remove(report);
+        }
+
+        record.Status = EcgRecordStatus.Uploaded;
+        record.FailureCode = null;
+        await db.SaveChangesAsync(cancellationToken);
         return new EcgUploadAcceptedResponse(recordId);
     }
 

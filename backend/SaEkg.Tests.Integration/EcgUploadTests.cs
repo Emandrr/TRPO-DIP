@@ -94,7 +94,7 @@ public sealed class EcgUploadTests : IAsyncLifetime
         var get = await client.GetAsync($"/api/v1/ecg-records/{body!.RecordId}");
         get.StatusCode.Should().Be(HttpStatusCode.OK);
         var record = await get.Content.ReadFromJsonAsync<EcgRecordDto>();
-        record!.Status.Should().Be(EcgRecordStatus.Queued);
+        record!.Status.Should().Be(EcgRecordStatus.Uploaded);
         record.SampleCount.Should().Be(2500);
     }
 

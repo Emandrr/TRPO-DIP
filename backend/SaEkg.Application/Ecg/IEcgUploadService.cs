@@ -8,7 +8,6 @@ public interface IEcgUploadService
         string fileName,
         Stream content,
         long? contentLength,
-        bool useNeuralNetwork,
         CancellationToken cancellationToken = default);
 
     Task<EcgUploadAcceptedResponse> UploadAsync(
@@ -17,7 +16,6 @@ public interface IEcgUploadService
         string fileName,
         Stream content,
         long? contentLength,
-        bool useNeuralNetwork = false,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<EcgRecordDto>> ListForUserAsync(

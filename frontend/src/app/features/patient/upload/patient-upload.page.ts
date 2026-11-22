@@ -3,7 +3,6 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
@@ -21,7 +20,6 @@ import { formatBytes } from '../../../shared/format/clinical';
     MatFormFieldModule,
     MatSelectModule,
     MatButtonModule,
-    MatCheckboxModule,
   ],
   templateUrl: './patient-upload.page.html',
   styleUrl: './patient-upload.page.scss',
@@ -42,7 +40,6 @@ export class PatientUploadPage implements OnInit {
 
   readonly form = this.fb.nonNullable.group({
     deviceId: ['', Validators.required],
-    useNeuralNetwork: [false],
   });
 
   ngOnInit(): void {
@@ -72,7 +69,7 @@ export class PatientUploadPage implements OnInit {
     this.busy.set(true);
     this.csvHint.set(null);
     this.api
-      .upload(this.form.controls.deviceId.value, this.file()!, this.form.controls.useNeuralNetwork.value)
+      .upload(this.form.controls.deviceId.value, this.file()!)
       .subscribe({
       next: (res) => {
         this.busy.set(false);

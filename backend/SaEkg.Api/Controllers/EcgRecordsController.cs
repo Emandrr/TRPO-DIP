@@ -24,7 +24,6 @@ public sealed class EcgRecordsController(
     public async Task<IActionResult> Upload(
         [FromForm] Guid deviceId,
         IFormFile? file,
-        [FromQuery] bool useNeuralNetwork = false,
         CancellationToken cancellationToken = default)
     {
         if (file is null || file.Length == 0)
@@ -52,7 +51,6 @@ public sealed class EcgRecordsController(
                 file.FileName,
                 stream,
                 file.Length,
-                useNeuralNetwork,
                 cancellationToken);
             return Accepted(result);
         }
@@ -69,7 +67,6 @@ public sealed class EcgRecordsController(
     public async Task<IActionResult> Append(
         Guid id,
         IFormFile? file,
-        [FromQuery] bool useNeuralNetwork = false,
         CancellationToken cancellationToken = default)
     {
         if (file is null || file.Length == 0)
@@ -97,7 +94,6 @@ public sealed class EcgRecordsController(
                 file.FileName,
                 stream,
                 file.Length,
-                useNeuralNetwork,
                 cancellationToken);
             return Accepted(result);
         }

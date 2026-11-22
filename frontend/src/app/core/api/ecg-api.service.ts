@@ -33,13 +33,11 @@ export class EcgApiService {
     return this.http.get<Device[]>('/api/v1/devices');
   }
 
-  upload(deviceId: string, file: File, useNeuralNetwork = false): Observable<{ recordId: string }> {
+  upload(deviceId: string, file: File): Observable<{ recordId: string }> {
     const form = new FormData();
     form.append('deviceId', deviceId);
     form.append('file', file, file.name);
-    return this.http.post<{ recordId: string }>('/api/v1/ecg-records', form, {
-      params: { useNeuralNetwork: String(useNeuralNetwork) },
-    });
+    return this.http.post<{ recordId: string }>('/api/v1/ecg-records', form);
   }
 
   acceptReport(recordId: string, comment?: string | null): Observable<void> {

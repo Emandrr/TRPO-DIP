@@ -36,8 +36,6 @@
         <input type="file" accept=".csv,text/csv" (change)="onFileInput($event)" />
       </div>
 
-      <mat-checkbox formControlName="useNeuralNetwork">{{ t.useNeuralNetwork }}</mat-checkbox>
-
       @if (csvHint()) {
         <p class="error">{{ csvHint() }}</p>
       }
