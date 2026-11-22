@@ -15,7 +15,8 @@ namespace SaEkg.Api.Controllers;
 public sealed class EcgRecordsController(
     IEcgUploadService uploads,
     IEcgReportService reports,
-    IEcgAnalysisService analysis) : ControllerBase
+    IEcgAnalysisService analysis,
+    IEcgMarkService marks) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = UserRole.Patient)]
@@ -247,6 +248,67 @@ public sealed class EcgRecordsController(
         }
     }
 
+    [HttpGet("{id:guid}/marks")]
+    public async Task<IActionResult> Marks(Guid id, CancellationToken cancellationToken)
+    {
+        if (!TryGetUser(out var userId, out var role))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            return Ok(await marks.ListAsync(id, userId, role, cancellationToken));
+        }
+        catch (EcgUploadException ex)
+        {
+            return MapError(ex);
+        }
+    }
+
+    [HttpPost("{id:guid}/marks")]
+    public async Task<IActionResult> CreateMark(Guid id, [FromBody] CreateMarkRequest? body, CancellationToken cancellationToken)
+    {
+        if (!TryGetUser(out var userId, out var role))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var created = await marks.CreateAsync(
+                id,
+                userId,
+                role,
+                new CreateEcgMarkRequest(body?.StartMs ?? 0, body?.EndMs ?? 0, body?.Label, body?.Note),
+                cancellationToken);
+            return Ok(created);
+        }
+        catch (EcgUploadException ex)
+        {
+            return MapError(ex);
+        }
+    }
+
+    [HttpDelete("{id:guid}/marks/{markId:guid}")]
+    public async Task<IActionResult> DeleteMark(Guid id, Guid markId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUser(out var userId, out var role))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            await marks.DeleteAsync(id, markId, userId, role, cancellationToken);
+            return NoContent();
+        }
+        catch (EcgUploadException ex)
+        {
+            return MapError(ex);
+        }
+    }
+
     private bool TryGetUser(out Guid userId, out string role)
     {
         role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
@@ -279,3 +341,5 @@ public sealed class EcgRecordsController(
 }
 
 public sealed record DecisionRequest(string? Comment);
+
+public sealed record CreateMarkRequest(long StartMs, long EndMs, string? Label, string? Note);

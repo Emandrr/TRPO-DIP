@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IEcgUploadService, EcgUploadService>();
         services.AddScoped<IEcgAnalysisService, EcgAnalysisService>();
         services.AddScoped<IEcgReportService, EcgReportService>();
+        services.AddScoped<IEcgMarkService, EcgMarkService>();
         services.AddScoped<IMedicalDataService, MedicalDataService>();
         services.AddScoped<IDoctorPatientQueryService, DoctorPatientQueryService>();
         services.AddScoped<IPurgeService, PurgeService>();

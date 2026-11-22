@@ -3,19 +3,44 @@
   gap: 0.5rem;
 }
 
-.row,
-.ticks {
+.toolbar {
   display: flex;
-  justify-content: space-between;
-  color: #666;
-  font-size: 0.85rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.toolbar button,
+.mark-form button,
+.quiet {
+  border: 1px solid #cfd8dc;
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toolbar button.on {
+  border-color: #c62828;
+  color: #c62828;
 }
 
 .plot {
   width: 100%;
+  min-height: 120px;
   border: 1px solid #ddd;
   border-radius: 6px;
   background: #fff;
+  overflow: hidden;
+}
+
+.detail.marking {
+  cursor: crosshair;
 }
 
 .hint {
@@ -24,25 +49,56 @@
   font-size: 0.85rem;
 }
 
+.mark-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.mark-form input {
+  border: 1px solid #cfd8dc;
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  min-width: 12rem;
+}
+
+h3 {
+  margin: 0.4rem 0 0;
+  font-size: 1rem;
+}
+
 .anomalies {
   display: grid;
   gap: 0.35rem;
 }
 
+.mark-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 .note {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.4rem 1rem;
   width: 100%;
   text-align: left;
   border: 0;
   border-bottom: 1px solid #ddd;
   background: transparent;
-  padding: 0.55rem 0;
+  padding: 0.45rem 0;
   cursor: pointer;
   font: inherit;
 }
 
 .note b {
-  color: #d33;
+  color: #c62828;
+}
+
+.quiet {
+  color: #c62828;
 }

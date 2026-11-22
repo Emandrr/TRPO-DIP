@@ -159,7 +159,7 @@ export const RU = {
   medicalDataTitle: 'Медданные',
   assignPatientsTitle: 'Закрепление пациентов',
   usersTitle: 'Пользователи',
-  chartHint: 'Окно: 10 сек. Выделите интервал на обзоре или кликните по аномалии.',
+  chartHint: 'Обзор: выделите участок. Лента: тащите, чтобы сдвинуть, колёсико меняет масштаб.',
   reportSection: 'Отчёт',
   lead: 'Отведение',
   hrMean: 'ЧСС ср.',
@@ -219,6 +219,17 @@ export const RU = {
   logWarning: 'Предупреждение',
   logError: 'Ошибка',
   deviceDescription: 'Описание',
+  chartCloser: 'Ближе',
+  chartWider: 'Дальше',
+  chartLeft: 'Влево',
+  chartRight: 'Вправо',
+  chartMark: 'Пометка',
+  chartMarkOn: 'Выделение',
+  chartLabel: 'Название пометки',
+  chartNote: 'Комментарий',
+  chartSaveMark: 'Сохранить пометку',
+  chartMarks: 'Пометки',
+  chartNoMarks: 'Пометок пока нет. Включите «Пометка» и выделите интервал на ленте.',
 } as const;
 
 export type RuKey = keyof typeof RU;

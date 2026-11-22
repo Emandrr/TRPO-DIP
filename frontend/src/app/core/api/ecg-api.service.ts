@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Device, DownsampledPoint, EcgRecord, EcgReport } from './api.models';
+import { Device, DownsampledPoint, EcgMark, EcgRecord, EcgReport } from './api.models';
 
 @Injectable({ providedIn: 'root' })
 export class EcgApiService {
@@ -54,5 +54,20 @@ export class EcgApiService {
     return this.http.post<void>(`/api/v1/ecg-records/${recordId}/reanalyze`, null, {
       params: { useNeuralNetwork: String(useNeuralNetwork) },
     });
+  }
+
+  listMarks(recordId: string): Observable<EcgMark[]> {
+    return this.http.get<EcgMark[]>(`/api/v1/ecg-records/${recordId}/marks`);
+  }
+
+  createMark(
+    recordId: string,
+    body: { startMs: number; endMs: number; label: string; note?: string | null },
+  ): Observable<EcgMark> {
+    return this.http.post<EcgMark>(`/api/v1/ecg-records/${recordId}/marks`, body);
+  }
+
+  deleteMark(recordId: string, markId: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/ecg-records/${recordId}/marks/${markId}`);
   }
 }
