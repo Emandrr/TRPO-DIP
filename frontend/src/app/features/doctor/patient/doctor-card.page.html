@@ -1,4 +1,7 @@
 <h2>{{ t.medicalCardTitle }}</h2>
+@if (age(form.controls.birthDate.value) !== '—') {
+  <p class="hint">{{ t.age }}: {{ age(form.controls.birthDate.value) }} · {{ sex(form.controls.sex.value) }}</p>
+}
 
 @if (loading()) {
   <p>…</p>

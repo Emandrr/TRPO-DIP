@@ -5,6 +5,7 @@
       <mat-card-subtitle>{{ t.login }}</mat-card-subtitle>
     </mat-card-header>
     <mat-card-content>
+      <p class="hint">{{ t.loginHint }}</p>
       <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
         <mat-form-field appearance="outline">
           <mat-label>{{ t.email }}</mat-label>

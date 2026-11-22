@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { AdminApiService, SystemLog } from '../../../core/api/admin-api.service';
 import { RU } from '../../../core/i18n/ru';
+import { logLevelLabel } from '../../../shared/format/clinical';
 
 @Component({
   selector: 'app-admin-logs-page',
@@ -33,6 +34,8 @@ export class AdminLogsPage implements OnInit {
   readonly items = signal<SystemLog[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
+  readonly loaded = signal(false);
+  readonly level = logLevelLabel;
   readonly columns = ['ts', 'level', 'module', 'code', 'message'];
 
   readonly filterForm = this.fb.nonNullable.group({
@@ -59,6 +62,7 @@ export class AdminLogsPage implements OnInit {
           this.items.set(res.items);
           this.total.set(res.total);
           this.page.set(res.page);
+          this.loaded.set(true);
         },
       });
   }

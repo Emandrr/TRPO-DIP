@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -8,7 +9,7 @@ import { RU } from '../../../core/i18n/ru';
 
 @Component({
   selector: 'app-doctor-patient-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatTabsModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatTabsModule, DatePipe],
   templateUrl: './doctor-patient.layout.html',
   styleUrl: './doctor-patient.layout.scss',
 })

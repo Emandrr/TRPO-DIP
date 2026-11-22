@@ -3,15 +3,25 @@
 @if (loading()) {
   <p>…</p>
 } @else if (missing() || !card()) {
-  <mat-card><mat-card-content>{{ t.noMedicalCard }}</mat-card-content></mat-card>
+  <mat-card>
+    <mat-card-content>
+      <p>{{ t.noMedicalCard }}</p>
+      <p class="hint">{{ t.cardFilledByDoctor }}</p>
+    </mat-card-content>
+  </mat-card>
 } @else {
   <mat-card>
-    <mat-card-content class="grid">
+    <mat-card-header>
+      <mat-card-title>{{ name(card()!) }}</mat-card-title>
+      <mat-card-subtitle>{{ age(card()!.birthDate) }} · {{ sex(card()!.sex) }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content class="facts">
       <div><span>{{ t.lastName }}</span><strong>{{ card()!.lastName }}</strong></div>
       <div><span>{{ t.firstName }}</span><strong>{{ card()!.firstName }}</strong></div>
       <div><span>{{ t.middleName }}</span><strong>{{ card()!.middleName || '—' }}</strong></div>
-      <div><span>{{ t.birthDate }}</span><strong>{{ card()!.birthDate }}</strong></div>
-      <div><span>{{ t.sex }}</span><strong>{{ card()!.sex }}</strong></div>
+      <div><span>{{ t.birthDate }}</span><strong>{{ ruDate(card()!.birthDate) }}</strong></div>
+      <div><span>{{ t.sex }}</span><strong>{{ sex(card()!.sex) }}</strong></div>
+      <div><span>{{ t.age }}</span><strong>{{ age(card()!.birthDate) }}</strong></div>
     </mat-card-content>
   </mat-card>
 }

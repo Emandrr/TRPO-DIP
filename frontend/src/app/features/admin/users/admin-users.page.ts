@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { AdminApiService, AdminUser } from '../../../core/api/admin-api.service';
 import { RU } from '../../../core/i18n/ru';
+import { matchesQuery, roleLabel } from '../../../shared/format/clinical';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
 
@@ -35,6 +36,11 @@ export class AdminUsersPage implements OnInit {
   private readonly confirm = inject(ConfirmService);
 
   readonly users = signal<AdminUser[]>([]);
+  readonly query = signal('');
+  readonly role = roleLabel;
+  readonly visible = computed(() =>
+    this.users().filter((row) => matchesQuery(this.query(), row.email, roleLabel(row.role))),
+  );
   readonly lastTemp = signal<{ userId: string; password: string } | null>(null);
   readonly columns = ['email', 'role', 'blocked', 'createdAt', 'actions'];
 
@@ -45,6 +51,10 @@ export class AdminUsersPage implements OnInit {
 
   ngOnInit(): void {
     this.reload();
+  }
+
+  onQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
   }
 
   reload(): void {

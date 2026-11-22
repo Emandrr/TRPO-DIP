@@ -1,7 +1,10 @@
 <a mat-button routerLink="/doctor/patients">← {{ t.navPatients }}</a>
 <h1>{{ title() }}</h1>
 @if (patient(); as p) {
-  <p class="meta">{{ p.email }} · {{ t.consent }}: {{ p.consentSigned ? t.consentYes : t.consentNo }}</p>
+  <p class="meta">
+    {{ p.email }} · {{ t.consent }}: {{ p.consentSigned ? t.consentYes : t.consentNo }}
+    · {{ t.consentDate }} {{ p.assignedAt | date: 'dd.MM.yyyy' }}
+  </p>
 }
 
 <nav class="tabs">

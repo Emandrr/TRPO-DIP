@@ -5,12 +5,13 @@ import { MatCardModule } from '@angular/material/card';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Diagnosis, Prescription, Recommendation } from '../../../core/api/api.models';
 import { MedicalApiService } from '../../../core/api/medical-api.service';
 import { RU } from '../../../core/i18n/ru';
+import { formatRuDate } from '../../../shared/format/clinical';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
 import {
@@ -36,6 +37,7 @@ interface Bundle {
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
+    RouterLink,
   ],
   templateUrl: './doctor-diagnoses.page.html',
   styleUrl: './doctor-diagnoses.page.scss',
@@ -47,7 +49,8 @@ export class DoctorDiagnosesPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly notifications = inject(NotificationService);
   private readonly confirm = inject(ConfirmService);
-  private patientId = '';
+  patientId = '';
+  readonly ruDate = formatRuDate;
   readonly items = signal<Bundle[]>([]);
   readonly loading = signal(true);
 

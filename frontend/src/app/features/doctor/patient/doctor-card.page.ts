@@ -8,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute } from '@angular/router';
 import { MedicalApiService } from '../../../core/api/medical-api.service';
 import { RU } from '../../../core/i18n/ru';
+import { ageText, sexLabel } from '../../../shared/format/clinical';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
 import {
@@ -38,6 +39,8 @@ export class DoctorCardPage implements OnInit {
   private readonly confirm = inject(ConfirmService);
   private patientId = '';
   readonly exists = signal(false);
+  readonly age = ageText;
+  readonly sex = sexLabel;
   readonly loading = signal(true);
   readonly busy = signal(false);
 
