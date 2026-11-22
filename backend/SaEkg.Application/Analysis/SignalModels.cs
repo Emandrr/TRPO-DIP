@@ -11,7 +11,8 @@ public sealed record FiducialPoints(
     long? TOffMs,
     long? JMs,
     float BaselineMv,
-    float RAmpMv);
+    float RAmpMv,
+    float StMv = 0);
 
 public sealed record DetectedAnomaly(
     string IndicatorCode,

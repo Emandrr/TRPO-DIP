@@ -60,6 +60,27 @@ public class MetricEngineTests
     }
 
     [Fact]
+    public void St_above_threshold_is_anomaly()
+    {
+        var r = new List<long> { 0, 800, 1600 };
+        var fid = new List<FiducialPoints>
+        {
+            new(0, 0, 80, null, null, null, 80, 0, 1, StMv: 0.2f)
+        };
+        var (summary, anomalies) = MetricEngine.Analyze(r, fid, Sex.Male);
+        anomalies.Should().Contain(a => a.IndicatorCode == "ST" && a.Direction == AnomalyDirection.High);
+        summary.CyclesUndetermined.Should().Be(0);
+    }
+
+    [Fact]
+    public void Missing_rr_counts_undetermined_once()
+    {
+        var fid = new List<FiducialPoints> { new(0, null, null, null, null, null, null, 0, 1) };
+        var (summary, _) = MetricEngine.Analyze([0], fid, Sex.Male);
+        summary.CyclesUndetermined.Should().Be(1);
+    }
+
+    [Fact]
     public void Merge_joins_close_anomalies()
     {
         var input = new[]

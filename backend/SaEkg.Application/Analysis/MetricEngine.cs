@@ -24,9 +24,13 @@ public static class MetricEngine
         foreach (var f in fiducials)
         {
             var rr = FindRr(rPeaksMs, f.RMs);
-            if (rr is null)
+            if (rr is null || f.QOnMs is null || f.SOffMs is null)
             {
                 undetermined++;
+            }
+
+            if (rr is null)
+            {
                 continue;
             }
 
@@ -47,10 +51,6 @@ public static class MetricEngine
             {
                 var qrs = f.SOffMs.Value - f.QOnMs.Value;
                 AddCycleAnomaly(anomalies, "QRS_DUR", qrs, ReferenceRanges.QrsDurMinMs, ReferenceRanges.QrsDurMaxMs, "мс", f.QOnMs.Value, f.SOffMs.Value);
-            }
-            else
-            {
-                undetermined++;
             }
 
             if (f.POnMs is not null && f.QOnMs is not null)
@@ -81,13 +81,10 @@ public static class MetricEngine
                 }
             }
 
-            if (f.JMs is not null)
+            if (f.JMs is not null && Math.Abs(f.StMv) > ReferenceRanges.StMaxAbsMv)
             {
-                var stMs = f.JMs.Value + 60;
-                var stSampleApprox = f.BaselineMv;
-                if (Math.Abs(stSampleApprox) > ReferenceRanges.StMaxAbsMv)
-                {
-                }
+                var dir = f.StMv > 0 ? AnomalyDirection.High : AnomalyDirection.Low;
+                anomalies.Add(Make("ST", dir, "Сегмент ST", f.JMs.Value, f.JMs.Value + 60, f.StMv, "мВ", 1));
             }
         }
 

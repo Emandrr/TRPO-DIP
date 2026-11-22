@@ -31,6 +31,15 @@ public static class FiducialDetector
             var p = FindPWave(signal, segment, rMs, qOn, baseline);
             var tOff = FindTOff(signal, segment, j ?? (rMs + 40), rPeaksMs[i + 1], baseline);
             var rAmp = signal[rIdx.Value] - baseline;
+            var stMv = 0f;
+            if (j is not null)
+            {
+                var stIdx = OffsetToIndex(segment, j.Value + 60);
+                if (stIdx is not null)
+                {
+                    stMv = signal[stIdx.Value] - baseline;
+                }
+            }
 
             result.Add(new FiducialPoints(
                 rMs,
@@ -41,7 +50,8 @@ public static class FiducialDetector
                 tOff,
                 j,
                 baseline,
-                rAmp));
+                rAmp,
+                stMv));
         }
 
         return result;
