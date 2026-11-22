@@ -1,14 +1,6 @@
-"""Train a multi-label ECG disease network and export its weights.
+"""Train the four-output disease network and write disease-model.json.
 
-Features match the C# analyzer, in this order:
-  (heart rate - 80) / 40
-  (QTc - 430) / 50
-  pause flag
-  ST amplitude in mV / 0.15
-
-Labels are independent: sinus tachycardia, sinus bradycardia, long QTc, ST deviation.
-A one-hidden-layer MLP is trained with Adam on binary cross-entropy.
-A one-versus-rest logistic regression is trained on the same split for comparison.
+Inputs are the same four numbers the C# analyzer feeds the network.
 """
 
 from __future__ import annotations

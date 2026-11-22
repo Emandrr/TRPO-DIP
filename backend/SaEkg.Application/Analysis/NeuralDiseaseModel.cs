@@ -5,7 +5,7 @@ namespace SaEkg.Application.Analysis;
 
 public static class NeuralDiseaseModel
 {
-    private static readonly TrainedNetwork Network = TrainedNetwork.Load();
+    private static readonly Net Model = Net.Load();
 
     public static IReadOnlyList<DiseaseScore> Predict(
         AnalysisSummary summary,
@@ -20,114 +20,78 @@ public static class NeuralDiseaseModel
             .DefaultIfEmpty(0)
             .Max();
 
-        return Network.Predict(
-        [
-            (hr - 80.0) / 40.0,
-            (qtc - 430.0) / 50.0,
-            pause,
-            st / 0.15
-        ]);
+        return Model.Score([(hr - 80.0) / 40.0, (qtc - 430.0) / 50.0, pause, st / 0.15]);
     }
 
-    private sealed class TrainedNetwork
+    private sealed class Net
     {
-        private readonly double[][] _hiddenWeights;
-        private readonly double[] _hiddenBias;
-        private readonly double[][] _outputWeights;
-        private readonly double[] _outputBias;
-        private readonly (string Code, string Title)[] _labels;
+        private readonly ModelFile _file;
 
-        private TrainedNetwork(
-            double[][] hiddenWeights,
-            double[] hiddenBias,
-            double[][] outputWeights,
-            double[] outputBias,
-            (string Code, string Title)[] labels)
-        {
-            _hiddenWeights = hiddenWeights;
-            _hiddenBias = hiddenBias;
-            _outputWeights = outputWeights;
-            _outputBias = outputBias;
-            _labels = labels;
-        }
+        private Net(ModelFile file) => _file = file;
 
-        public static TrainedNetwork Load()
+        public static Net Load()
         {
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(
                 "SaEkg.Application.Analysis.disease-model.json")
-                ?? throw new InvalidOperationException("Файл обученной модели disease-model.json не найден.");
+                ?? throw new InvalidOperationException("disease-model.json is not embedded.");
 
             var file = JsonSerializer.Deserialize<ModelFile>(stream, new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
-            }) ?? throw new InvalidOperationException("Файл обученной модели пуст.");
+            }) ?? throw new InvalidOperationException("disease-model.json is empty.");
 
-            if (file.HiddenWeights.Length == 0
-                || file.HiddenWeights.Length != file.HiddenBias.Length
-                || file.OutputWeights.Length == 0
-                || file.OutputWeights.Length != file.OutputBias.Length
-                || file.OutputWeights.Length != file.Labels.Length)
+            var hidden = file.HiddenWeights.Length;
+            var outputs = file.OutputWeights.Length;
+            var inputs = hidden == 0 ? 0 : file.HiddenWeights[0].Length;
+            var ok = hidden > 0
+                && hidden == file.HiddenBias.Length
+                && outputs > 0
+                && outputs == file.OutputBias.Length
+                && outputs == file.Labels.Length
+                && file.HiddenWeights.All(row => row.Length == inputs)
+                && file.OutputWeights.All(row => row.Length == hidden);
+            if (!ok)
             {
-                throw new InvalidOperationException("Файл обученной модели имеет несогласованные размеры.");
+                throw new InvalidOperationException("disease-model.json has a bad shape.");
             }
 
-            var inputSize = file.HiddenWeights[0].Length;
-            if (file.HiddenWeights.Any(row => row.Length != inputSize)
-                || file.OutputWeights.Any(row => row.Length != file.HiddenWeights.Length))
-            {
-                throw new InvalidOperationException("Файл обученной модели имеет несогласованные размеры.");
-            }
-
-            return new TrainedNetwork(
-                file.HiddenWeights,
-                file.HiddenBias,
-                file.OutputWeights,
-                file.OutputBias,
-                file.Labels.Select(x => (x.Code, x.Title)).ToArray());
+            return new Net(file);
         }
 
-        public DiseaseScore[] Predict(double[] input)
+        public DiseaseScore[] Score(double[] input)
         {
-            var hidden = new double[_hiddenBias.Length];
+            var hidden = new double[_file.HiddenBias.Length];
             for (var h = 0; h < hidden.Length; h++)
             {
-                var sum = _hiddenBias[h];
-                var row = _hiddenWeights[h];
-                for (var i = 0; i < input.Length; i++)
-                {
-                    sum += row[i] * input[i];
-                }
-
-                hidden[h] = Sigmoid(sum);
+                hidden[h] = Sigmoid(Dot(_file.HiddenWeights[h], input) + _file.HiddenBias[h]);
             }
 
-            var scores = new DiseaseScore[_outputBias.Length];
+            var scores = new DiseaseScore[_file.OutputBias.Length];
             for (var o = 0; o < scores.Length; o++)
             {
-                var sum = _outputBias[o];
-                var row = _outputWeights[o];
-                for (var h = 0; h < hidden.Length; h++)
-                {
-                    sum += row[h] * hidden[h];
-                }
-
-                var label = _labels[o];
-                scores[o] = new DiseaseScore(label.Code, label.Title, Math.Round(Sigmoid(sum), 4));
+                var label = _file.Labels[o];
+                var probability = Sigmoid(Dot(_file.OutputWeights[o], hidden) + _file.OutputBias[o]);
+                scores[o] = new DiseaseScore(label.Code, label.Title, Math.Round(probability, 4));
             }
 
             return scores;
         }
 
-        private static double Sigmoid(double x)
+        private static double Dot(IReadOnlyList<double> row, IReadOnlyList<double> input)
         {
-            if (x >= 0)
+            var sum = 0.0;
+            for (var i = 0; i < input.Count; i++)
             {
-                var z = Math.Exp(-x);
-                return 1.0 / (1.0 + z);
+                sum += row[i] * input[i];
             }
 
-            var e = Math.Exp(x);
-            return e / (1.0 + e);
+            return sum;
+        }
+
+        private static double Sigmoid(double x)
+        {
+            var e = Math.Exp(x < 0 ? x : -x);
+            return x >= 0 ? 1.0 / (1.0 + e) : e / (1.0 + e);
         }
     }
 
