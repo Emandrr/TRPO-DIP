@@ -14,7 +14,19 @@
     </button>
   </div>
 
-  <div #overviewEl class="plot"></div>
+  <div class="scales">
+    <span>{{ t.chartTime }}</span>
+    @for (seconds of timePresets(); track seconds) {
+      <button type="button" [class.on]="timeOn(seconds)" (click)="setWindow(seconds)">{{ seconds }} с</button>
+    }
+    <span class="split">{{ t.chartAmplitude }}</span>
+    @for (mv of amplitudeChoices; track mv) {
+      <button type="button" [class.on]="amplitudeMv() === mv" (click)="setAmplitude(mv)">{{ mv }} мВ</button>
+    }
+    <button type="button" [class.on]="amplitudeMv() === 0" (click)="setAmplitude(0)">{{ t.chartFit }}</button>
+  </div>
+
+  <div #overviewEl class="plot overview"></div>
   <div #detailEl class="plot detail" [class.marking]="marking()"></div>
   <p class="hint">{{ t.chartHint }}</p>
 
