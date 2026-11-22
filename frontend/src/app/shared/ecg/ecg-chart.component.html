@@ -22,7 +22,7 @@
     </button>
   </div>
 
-  <div #overviewEl class="plot overview"></div>
+  <canvas #overviewEl class="overview"></canvas>
   <div #detailEl class="plot detail" [class.marking]="marking()"></div>
 
   @if (draft(); as item) {

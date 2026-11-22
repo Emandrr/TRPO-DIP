@@ -45,6 +45,7 @@ test-results/
 **/backups/
 *.duckdb
 *.duckdb.wal
+samples/09-holter-12h.csv
 
 # Logs (runtime output only; not source folders like admin/logs)
 /logs/

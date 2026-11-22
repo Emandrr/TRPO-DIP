@@ -61,7 +61,13 @@
 }
 
 .overview {
-  min-height: 72px;
+  display: block;
+  width: 100%;
+  height: 96px;
+  border: 1px solid #c5d0dc;
+  border-radius: 6px;
+  background: #f7f9fc;
+  cursor: ew-resize;
 }
 
 .detail {
