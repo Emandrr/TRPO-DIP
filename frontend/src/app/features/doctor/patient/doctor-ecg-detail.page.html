@@ -33,6 +33,16 @@
   </mat-card>
 
   @if (report(); as r) {
+    @if (durationMs() > 0) {
+      <app-ecg-chart
+        [recordId]="recordId"
+        [durationMs]="durationMs()"
+        [heartRate]="r.summary.hrMean"
+        [anomalies]="r.anomalies"
+        [gaps]="r.gaps"
+      />
+    }
+
     <h2>{{ t.measurements }}</h2>
     <mat-card>
       <mat-card-content class="facts">
@@ -47,15 +57,6 @@
         <div><span>{{ t.cyclesUndetermined }}</span><strong>{{ r.summary.cyclesUndetermined }}</strong></div>
       </mat-card-content>
     </mat-card>
-
-    @if (durationMs() > 0) {
-      <app-ecg-chart
-        [recordId]="recordId"
-        [durationMs]="durationMs()"
-        [anomalies]="r.anomalies"
-        [gaps]="r.gaps"
-      />
-    }
 
     <app-ecg-insights [report]="r" />
 

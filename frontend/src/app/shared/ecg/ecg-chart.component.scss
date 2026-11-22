@@ -26,33 +26,30 @@
   cursor: pointer;
 }
 
-.toolbar button.on,
-.scales button.on {
-  border-color: #0a7a3d;
-  color: #0a7a3d;
-  background: #f3faf6;
-}
-
 .toolbar button.on {
-  border-color: #c62828;
-  color: #c62828;
-  background: #fff;
+  border-color: #1b3a6b;
+  color: #1b3a6b;
+  background: #f4f7fb;
 }
 
-.scales {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: center;
+.toolbar button.mark {
+  border-color: #b71c1c;
+  color: #b71c1c;
 }
 
-.scales span {
+.toolbar span,
+.hr {
   color: #546e7a;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
-.scales .split {
-  margin-left: 0.8rem;
+.hr {
+  color: #1b3a6b;
+  margin-left: 0.6rem;
+}
+
+.split {
+  margin-left: 0.7rem;
 }
 
 .plot {
@@ -64,11 +61,13 @@
 }
 
 .overview {
-  min-height: 160px;
+  min-height: 72px;
 }
 
 .detail {
-  min-height: 560px;
+  min-height: 520px;
+  border-color: #e3b4b8;
+  background: #fff;
 }
 
 .detail.marking {

@@ -2,15 +2,6 @@
 
 <mat-card>
   <mat-card-content>
-    <h2>{{ t.uploadRulesTitle }}</h2>
-    <ul class="reqs">
-      <li>{{ t.uploadRuleLead }}</li>
-      <li>{{ t.uploadRuleStep }}</li>
-      <li>{{ t.uploadRuleDuration }}</li>
-      <li>{{ t.uploadRuleUnusable }}</li>
-    </ul>
-    <p class="hint">{{ t.uploadNext }}</p>
-
     <form [formGroup]="form" (ngSubmit)="submit()" class="form">
       <mat-form-field appearance="outline">
         <mat-label>{{ t.selectDevice }}</mat-label>
