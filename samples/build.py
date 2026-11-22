@@ -47,6 +47,59 @@ def write_trace(name, seconds, bpm, started_at=START, gap_after=None, error_unti
     (OUT / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def bpm_at(ms):
+    hour = ms / 3_600_000
+    if 2 <= hour < 2.4:
+        base = 112
+    elif 6 <= hour < 6.25:
+        base = 46
+    elif 9 <= hour < 9.15:
+        base = 120
+    elif hour < 4:
+        base = 72
+    else:
+        base = 68
+    return base * (1 + 0.03 * math.sin(ms / 3500))
+
+
+def format_ts(offset_ms):
+    ms = offset_ms % 1000
+    total_s = offset_ms // 1000
+    second = total_s % 60
+    total_m = total_s // 60
+    minute = total_m % 60
+    hour = 8 + total_m // 60
+    return f"2026-01-01 {hour:02d}:{minute:02d}:{second:02d}.{ms:03d}"
+
+
+def write_holter():
+    path = OUT / "09-holter-12h.csv"
+    step = 4
+    count = 12 * 60 * 60 * 1000 // step
+    table = [int(round(max(-5.0, min(5.0, beat(i / 1000.0))) * 1000)) for i in range(1000)]
+    gap_at = 4 * 60 * 60 * 1000
+    gapped = False
+    offset = 0
+    buf = []
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write("timestamp,value,errors\n")
+        for _ in range(count):
+            if not gapped and offset >= gap_at:
+                offset += 200
+                gapped = True
+            rr = 60000.0 / bpm_at(offset)
+            phase = (offset % rr) / rr
+            adc = table[min(999, int(phase * 1000))]
+            buf.append(f"{format_ts(offset)},{adc},NoError\n")
+            if len(buf) >= 100_000:
+                handle.write("".join(buf))
+                buf.clear()
+            offset += step
+        if buf:
+            handle.write("".join(buf))
+    print(path, "bytes", path.stat().st_size)
+
+
 def main():
     write_trace("01-normal-72.csv", 10, 72)
     write_trace("02-tachy-120.csv", 10, 120)
@@ -59,4 +112,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if len(sys.argv) > 1 and sys.argv[1] == "holter":
+        write_holter()
+    else:
+        main()
