@@ -47,6 +47,66 @@ def write_trace(name, seconds, bpm, started_at=START, gap_after=None, error_unti
     (OUT / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def ventricular_ms(ms_in_beat):
+    sec = ms_in_beat / 1000.0
+    return (
+        gauss(sec, 0.040, 0.008, -0.18)
+        + gauss(sec, 0.055, 0.007, 1.20)
+        + gauss(sec, 0.075, 0.008, -0.32)
+        + gauss(sec, 0.220, 0.040, 0.22)
+    )
+
+
+def f_wave(ms):
+    return (
+        0.055 * math.sin(ms / 22.0)
+        + 0.040 * math.sin(ms / 13.0 + 0.8)
+        + 0.025 * math.sin(ms / 31.0 + 2.1)
+    )
+
+
+def af_rr(index):
+    wobble = math.sin(index * 2.3) * 0.55 + math.sin(index * 0.67) * 0.45
+    return int(420 + (wobble + 1) * 0.5 * 620)
+
+
+def write_af():
+    seconds = 30
+    step = 4
+    count = int(seconds * 1000 / step)
+    started = datetime(2026, 1, 2, 9, 0, 0)
+    lines = ["timestamp,value,errors"]
+    beat_index = 0
+    beat_start = 0
+    rr = af_rr(0)
+    offset = 0
+    for _ in range(count):
+        while offset >= beat_start + rr:
+            beat_start += rr
+            beat_index += 1
+            rr = af_rr(beat_index)
+        mv = ventricular_ms(offset - beat_start) + f_wave(offset)
+        adc = int(round(max(-5.0, min(5.0, mv)) * 1000))
+        moment = started + timedelta(milliseconds=offset)
+        lines.append(f"{stamp(moment)},{adc},NoError")
+        offset += step
+    (OUT / "10-atrial-fibrillation.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_flat():
+    seconds = 20
+    step = 4
+    count = int(seconds * 1000 / step)
+    started = datetime(2026, 1, 2, 10, 0, 0)
+    lines = ["timestamp,value,errors"]
+    offset = 0
+    for _ in range(count):
+        moment = started + timedelta(milliseconds=offset)
+        lines.append(f"{stamp(moment)},0,NoError")
+        offset += step
+    (OUT / "11-flat-20s.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def bpm_at(ms):
     hour = ms / 3_600_000
     if 2 <= hour < 2.4:
@@ -109,6 +169,8 @@ def main():
     write_trace("06-errors-31.csv", 10, 72, error_until=775)
     write_trace("07-short-4s.csv", 4, 72)
     write_trace("08-next-fragment.csv", 10, 72, started_at=datetime(2026, 1, 1, 8, 0, 10))
+    write_af()
+    write_flat()
 
 
 if __name__ == "__main__":
