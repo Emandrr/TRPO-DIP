@@ -1,24 +1,59 @@
 <section class="chart">
-  <div class="row">
-    <span>{{ rangeLabel() || '—' }}</span>
+  <div class="toolbar">
+    <strong>{{ rangeLabel() || '—' }}</strong>
+    <span class="spacer"></span>
     @if (loading()) {
       <span>…</span>
     }
+    <button type="button" (click)="nudge(-1)">{{ t.chartLeft }}</button>
+    <button type="button" (click)="nudge(1)">{{ t.chartRight }}</button>
+    <button type="button" (click)="zoom(0.8)">{{ t.chartCloser }}</button>
+    <button type="button" (click)="zoom(1.25)">{{ t.chartWider }}</button>
+    <button type="button" [class.on]="marking()" (click)="toggleMark()">
+      {{ marking() ? t.chartMarkOn : t.chartMark }}
+    </button>
   </div>
-  <div #overviewEl class="plot overview"></div>
-  <div class="ticks">
-    <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
-  </div>
-  <div #detailEl class="plot detail"></div>
-  <input type="range" min="0" max="100" value="0" (input)="onSlider($event)" />
-  <p class="hint">Окно: 10 сек. Выделите интервал на обзоре или кликните по аномалии.</p>
+
+  <div #overviewEl class="plot"></div>
+  <div #detailEl class="plot detail" [class.marking]="marking()"></div>
+  <p class="hint">{{ t.chartHint }}</p>
+
+  @if (draft(); as item) {
+    <form class="mark-form" (submit)="$event.preventDefault(); saveMark()">
+      <span>{{ fmtMs(item.startMs) }} – {{ fmtMs(item.endMs) }}</span>
+      <input [value]="label()" (input)="label.set(text($event))" [placeholder]="t.chartLabel" maxlength="80" />
+      <input [value]="note()" (input)="note.set(text($event))" [placeholder]="t.chartNote" maxlength="400" />
+      <button type="submit" [disabled]="saving() || !label().trim()">{{ t.chartSaveMark }}</button>
+      <button type="button" (click)="cancelDraft()">{{ t.cancel }}</button>
+    </form>
+  }
+
+  <h3>{{ t.chartMarks }}</h3>
+  @if (saved().length === 0) {
+    <p class="hint">{{ t.chartNoMarks }}</p>
+  } @else {
+    <div class="anomalies">
+      @for (mark of saved(); track mark.id) {
+        <div class="mark-row">
+          <button type="button" class="note" (click)="jump(mark.startMs, mark.endMs)">
+            <b>{{ mark.label }}</b>
+            <span>{{ fmtMs(mark.startMs) }} – {{ fmtMs(mark.endMs) }}</span>
+            @if (mark.note) {
+              <span>{{ mark.note }}</span>
+            }
+          </button>
+          <button type="button" class="quiet" (click)="remove(mark)">{{ t.delete }}</button>
+        </div>
+      }
+    </div>
+  }
 
   @if (anomalies.length) {
     <div class="anomalies">
       @for (a of anomalies; track a.id) {
         <button type="button" class="note" (click)="jumpToAnomaly(a)">
           <b>{{ a.title }}</b>
-          <span>{{ fmtPublic(a.startMs) }} – {{ fmtPublic(a.endMs) }}</span>
+          <span>{{ fmtMs(a.startMs) }} – {{ fmtMs(a.endMs) }}</span>
         </button>
       }
     </div>

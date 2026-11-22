@@ -22,5 +22,6 @@ public class EcgRecord
     public Device Device { get; set; } = null!;
     public AnalysisReport? AnalysisReport { get; set; }
     public ICollection<EcgGap> Gaps { get; set; } = new List<EcgGap>();
+    public ICollection<EcgMark> Marks { get; set; } = new List<EcgMark>();
     public ICollection<Diagnosis> Diagnoses { get; set; } = new List<Diagnosis>();
 }

@@ -119,6 +119,17 @@ export interface DownsampledPoint {
   maxUv: number;
 }
 
+export interface EcgMark {
+  id: string;
+  recordId: string;
+  startMs: number;
+  endMs: number;
+  label: string;
+  note: string | null;
+  authorId: string;
+  createdAt: string;
+}
+
 export interface EcgAnomaly {
   id: string;
   code: string;

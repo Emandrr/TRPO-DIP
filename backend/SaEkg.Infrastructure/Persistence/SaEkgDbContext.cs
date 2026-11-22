@@ -20,6 +20,7 @@ public class SaEkgDbContext : DbContext
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<EcgRecord> EcgRecords => Set<EcgRecord>();
     public DbSet<EcgGap> EcgGaps => Set<EcgGap>();
+    public DbSet<EcgMark> EcgMarks => Set<EcgMark>();
     public DbSet<AnalysisReport> AnalysisReports => Set<AnalysisReport>();
     public DbSet<Anomaly> Anomalies => Set<Anomaly>();
     public DbSet<Diagnosis> Diagnoses => Set<Diagnosis>();
@@ -124,6 +125,19 @@ public class SaEkgDbContext : DbContext
                 $"reason IN ('{GapReason.Error}','{GapReason.Gap}')"));
             e.HasKey(x => x.Id);
             e.HasOne(x => x.Record).WithMany(x => x.Gaps).HasForeignKey(x => x.RecordId);
+        });
+
+        modelBuilder.Entity<EcgMark>(e =>
+        {
+            e.ToTable("ecg_marks", t => t.HasCheckConstraint(
+                "ck_ecg_marks_range",
+                "end_offset_ms > start_offset_ms AND start_offset_ms >= 0"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Label).HasMaxLength(80);
+            e.Property(x => x.Note).HasMaxLength(400);
+            e.HasIndex(x => new { x.RecordId, x.StartOffsetMs });
+            e.HasOne(x => x.Record).WithMany(x => x.Marks).HasForeignKey(x => x.RecordId);
+            e.HasOne(x => x.Author).WithMany().HasForeignKey(x => x.AuthorId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<AnalysisReport>(e =>
