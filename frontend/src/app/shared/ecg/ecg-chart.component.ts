@@ -11,7 +11,6 @@ import {
   signal,
 } from '@angular/core';
 import uPlot from 'uplot';
-import 'uplot/dist/uPlot.min.css';
 import { DownsampledPoint, EcgAnomaly, EcgGap, EcgMark } from '../../core/api/api.models';
 import { EcgApiService } from '../../core/api/ecg-api.service';
 import { RU } from '../../core/i18n/ru';
@@ -248,7 +247,7 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
       {
         width: this.plotWidth(this.overviewEl.nativeElement),
         height: this.overviewHeight,
-        series: [{}, { stroke: this.trace, width: 1, points: { show: false } }],
+        series: [{}, { stroke: this.trace, width: 1.5, points: { show: false } }],
         scales: {
           x: { time: false, min: 0, max: Math.max(this.durationMs / 1000, 0.001) },
           y: this.fittedRange(points),
@@ -290,7 +289,7 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
       {
         width: this.plotWidth(this.detailEl.nativeElement),
         height: this.detailHeight,
-        series: [{}, { stroke: this.trace, width: 1.75, points: { show: false } }],
+        series: [{}, { stroke: this.trace, width: 2.5, points: { show: false } }],
         scales: { x: { time: false, min: from, max: Math.max(to, from + 0.001) }, y: this.paperY() },
         axes: [this.timeAxis(), this.voltageAxis()],
         legend: { show: false },
@@ -398,9 +397,12 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
     const yMm = 1 / this.gain();
     const ctx = u.ctx;
     ctx.save();
+    ctx.fillStyle = '#fff0f2';
+    ctx.fillRect(u.bbox.left, u.bbox.top, u.bbox.width, u.bbox.height);
     ctx.lineWidth = 1;
-    this.strokeGrid(ctx, u, x0, x1, xMm, y0, y1, yMm, '#f6d5d5');
-    this.strokeGrid(ctx, u, x0, x1, xMm * 5, y0, y1, yMm * 5, '#e7a0a6');
+    this.strokeGrid(ctx, u, x0, x1, xMm, y0, y1, yMm, '#f09aa6');
+    ctx.lineWidth = 1.5;
+    this.strokeGrid(ctx, u, x0, x1, xMm * 5, y0, y1, yMm * 5, '#d64558');
     ctx.restore();
   }
 
