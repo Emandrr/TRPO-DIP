@@ -15,13 +15,13 @@ public sealed class EcgAnalysisService(
     IEcgSignalStore signalStore,
     ILogger<EcgAnalysisService> logger) : IEcgAnalysisService
 {
-    public async Task EnqueueAsync(Guid recordId, CancellationToken cancellationToken = default)
+    public async Task EnqueueAsync(Guid recordId, bool useNeuralNetwork = false, CancellationToken cancellationToken = default)
     {
         db.BackgroundJobs.Add(new BackgroundJob
         {
             Id = Guid.NewGuid(),
             Type = "AnalyzeRecord",
-            PayloadJson = JsonSerializer.Serialize(new { recordId }),
+            PayloadJson = JsonSerializer.Serialize(new { recordId, useNeuralNetwork }),
             Status = "Queued",
             Attempts = 0,
             RunAfter = DateTimeOffset.UtcNow
@@ -29,7 +29,7 @@ public sealed class EcgAnalysisService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task ReanalyzeAsync(Guid recordId, CancellationToken cancellationToken = default)
+    public async Task ReanalyzeAsync(Guid recordId, bool useNeuralNetwork = false, CancellationToken cancellationToken = default)
     {
         var record = await db.EcgRecords.Include(x => x.AnalysisReport)
             .FirstOrDefaultAsync(x => x.Id == recordId, cancellationToken)
@@ -50,10 +50,10 @@ public sealed class EcgAnalysisService(
         record.Status = EcgRecordStatus.Queued;
         record.FailureCode = null;
         await db.SaveChangesAsync(cancellationToken);
-        await EnqueueAsync(recordId, cancellationToken);
+        await EnqueueAsync(recordId, useNeuralNetwork, cancellationToken);
     }
 
-    public async Task AnalyzeRecordAsync(Guid recordId, CancellationToken cancellationToken = default)
+    public async Task AnalyzeRecordAsync(Guid recordId, bool useNeuralNetwork = false, CancellationToken cancellationToken = default)
     {
         var record = await db.EcgRecords
             .Include(x => x.Gaps)
@@ -84,7 +84,7 @@ public sealed class EcgAnalysisService(
                 .Select(g => new CsvGapInfo(g.StartOffsetMs, g.EndOffsetMs, g.Reason))
                 .ToList();
 
-            var result = EcgAnalyzer.Analyze(raw, gaps, sex);
+            var result = EcgAnalyzer.Analyze(raw, gaps, sex, useNeuralNetwork);
 
             await signalStore.DeleteFilteredAndFiducialsAsync(recordId, cancellationToken);
             const int batch = 50_000;

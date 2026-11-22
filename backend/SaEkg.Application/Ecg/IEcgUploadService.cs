@@ -2,6 +2,15 @@ namespace SaEkg.Application.Ecg;
 
 public interface IEcgUploadService
 {
+    Task<EcgUploadAcceptedResponse> AppendFragmentAsync(
+        Guid patientId,
+        Guid recordId,
+        string fileName,
+        Stream content,
+        long? contentLength,
+        bool useNeuralNetwork,
+        CancellationToken cancellationToken = default);
+
     Task<EcgUploadAcceptedResponse> UploadAsync(
         Guid patientId,
         Guid deviceId,

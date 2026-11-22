@@ -26,6 +26,8 @@ public sealed record DetectedAnomaly(
     string ReferenceText,
     int CycleCount);
 
+public sealed record DiseaseScore(string Code, string Title, double Probability);
+
 public sealed record AnalysisSummary(
     double? HrMean,
     double? HrMin,
@@ -34,7 +36,8 @@ public sealed record AnalysisSummary(
     double? QtcMean,
     double? RAmpMean,
     int CyclesTotal,
-    int CyclesUndetermined);
+    int CyclesUndetermined,
+    IReadOnlyList<DiseaseScore>? Predictions = null);
 
 public sealed record AnalysisResult(
     AnalysisSummary Summary,

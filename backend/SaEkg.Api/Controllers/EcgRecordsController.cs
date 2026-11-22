@@ -60,6 +60,51 @@ public sealed class EcgRecordsController(
         }
     }
 
+    [HttpPost("{id:guid}/append")]
+    [Authorize(Roles = UserRole.Patient)]
+    [RequestSizeLimit(CsvValidationConstants.MaxFileBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = CsvValidationConstants.MaxFileBytes)]
+    public async Task<IActionResult> Append(
+        Guid id,
+        IFormFile? file,
+        [FromQuery] bool useNeuralNetwork = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return Unprocessable(new ApiError
+            {
+                Code = ErrorCodes.CsvCheckFailed,
+                Message = "Файл не передан.",
+                Details = new { check = 1, line = (int?)null },
+                RequestId = RequestIdMiddleware.GetRequestId(HttpContext)
+            });
+        }
+
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var patientId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            var result = await uploads.AppendFragmentAsync(
+                patientId,
+                id,
+                file.FileName,
+                stream,
+                file.Length,
+                useNeuralNetwork,
+                cancellationToken);
+            return Accepted(result);
+        }
+        catch (EcgUploadException ex)
+        {
+            return MapError(ex);
+        }
+    }
+
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<EcgRecordDto>>> List(
         [FromQuery] string? status,
@@ -184,11 +229,14 @@ public sealed class EcgRecordsController(
 
     [HttpPost("{id:guid}/reanalyze")]
     [Authorize(Roles = $"{UserRole.Doctor},{UserRole.Admin}")]
-    public async Task<IActionResult> Reanalyze(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Reanalyze(
+        Guid id,
+        [FromQuery] bool useNeuralNetwork = false,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            await analysis.ReanalyzeAsync(id, cancellationToken);
+            await analysis.ReanalyzeAsync(id, useNeuralNetwork, cancellationToken);
             return Accepted();
         }
         catch (EcgUploadException ex)

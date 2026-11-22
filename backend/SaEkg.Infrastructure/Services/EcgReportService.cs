@@ -67,7 +67,10 @@ public sealed class EcgReportService(
                 a.ValueMin is null ? null : (double)a.ValueMin.Value,
                 a.ValueMax is null ? null : (double)a.ValueMax.Value,
                 a.Unit,
-                a.ReferenceText)).ToList());
+                a.ReferenceText)).ToList(),
+            (summary?.Predictions ?? [])
+                .Select(p => new DiseaseScoreDto(p.Code, p.Title, p.Probability))
+                .ToList());
     }
 
     public async Task AcceptAsync(Guid recordId, Guid doctorId, string? comment, CancellationToken cancellationToken = default)

@@ -2,9 +2,9 @@ namespace SaEkg.Application.Ecg;
 
 public interface IEcgAnalysisService
 {
-    Task AnalyzeRecordAsync(Guid recordId, CancellationToken cancellationToken = default);
-    Task EnqueueAsync(Guid recordId, CancellationToken cancellationToken = default);
-    Task ReanalyzeAsync(Guid recordId, CancellationToken cancellationToken = default);
+    Task AnalyzeRecordAsync(Guid recordId, bool useNeuralNetwork = false, CancellationToken cancellationToken = default);
+    Task EnqueueAsync(Guid recordId, bool useNeuralNetwork = false, CancellationToken cancellationToken = default);
+    Task ReanalyzeAsync(Guid recordId, bool useNeuralNetwork = false, CancellationToken cancellationToken = default);
 }
 
 public interface IEcgReportService
@@ -22,6 +22,8 @@ public interface IEcgReportService
         CancellationToken cancellationToken = default);
 }
 
+public sealed record DiseaseScoreDto(string Code, string Title, double Probability);
+
 public sealed record EcgReportDto(
     Guid Id,
     Guid RecordId,
@@ -33,7 +35,8 @@ public sealed record EcgReportDto(
     double UnusablePercent,
     AnalysisSummaryDto Summary,
     IReadOnlyList<EcgGapDto> Gaps,
-    IReadOnlyList<EcgAnomalyDto> Anomalies);
+    IReadOnlyList<EcgAnomalyDto> Anomalies,
+    IReadOnlyList<DiseaseScoreDto> Predictions);
 
 public sealed record AnalysisSummaryDto(
     double? HrMean,

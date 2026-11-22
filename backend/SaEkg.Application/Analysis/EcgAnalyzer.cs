@@ -9,7 +9,8 @@ public static class EcgAnalyzer
     public static AnalysisResult Analyze(
         IReadOnlyList<RawSamplePoint> rawSamples,
         IReadOnlyList<CsvGapInfo> gaps,
-        string sex)
+        string sex,
+        bool useNeuralNetwork = false)
     {
         var segments = Segmenter.BuildSegments(rawSamples, gaps);
         var filteredWrites = new List<FilteredSampleWrite>();
@@ -62,6 +63,11 @@ public static class EcgAnalyzer
 
         allR.Sort();
         var (summary, anomalies) = MetricEngine.Analyze(allR, allFiducials, sex);
+        if (useNeuralNetwork)
+        {
+            summary = summary with { Predictions = NeuralDiseaseModel.Predict(summary, anomalies) };
+        }
+
         return new AnalysisResult(summary, anomalies, filteredWrites, fiducialWrites);
     }
 

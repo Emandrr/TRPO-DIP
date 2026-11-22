@@ -118,7 +118,7 @@ public sealed class EcgUploadService(
 
                     record.Status = EcgRecordStatus.Queued;
                     await db.SaveChangesAsync(cancellationToken);
-                    await analysisService.EnqueueAsync(recordId, cancellationToken);
+                    await analysisService.EnqueueAsync(recordId, cancellationToken: cancellationToken);
                 }
                 catch (Exception ex)
                 {
@@ -146,6 +146,141 @@ public sealed class EcgUploadService(
             {
             }
         }
+    }
+
+    public async Task<EcgUploadAcceptedResponse> AppendFragmentAsync(
+        Guid patientId,
+        Guid recordId,
+        string fileName,
+        Stream content,
+        long? contentLength,
+        bool useNeuralNetwork,
+        CancellationToken cancellationToken = default)
+    {
+        var record = await db.EcgRecords
+            .FirstOrDefaultAsync(x => x.Id == recordId, cancellationToken)
+            ?? throw new EcgUploadException("NOT_FOUND", "Запись не найдена.");
+
+        if (record.PatientId != patientId)
+        {
+            throw new EcgUploadException("FORBIDDEN", "Нельзя дополнять чужую запись.");
+        }
+
+        if (record.RawPurged)
+        {
+            throw new EcgUploadException("VALIDATION_ERROR", "Сырые отсчёты уже удалены, склейка невозможна.");
+        }
+
+        var patient = await db.Patients.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.UserId == patientId, cancellationToken);
+        if (patient is null || !patient.ConsentSigned)
+        {
+            throw new EcgUploadException("CONSENT_REQUIRED", "Требуется согласие на обработку персональных данных.");
+        }
+
+        var tempPath = Path.Combine(Path.GetTempPath(), $"saekg-append-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await using (var temp = new FileStream(
+                tempPath,
+                FileMode.CreateNew,
+                FileAccess.ReadWrite,
+                FileShare.None,
+                1024 * 64,
+                FileOptions.Asynchronous | FileOptions.SequentialScan))
+            {
+                await CopyWithLimitAsync(content, temp, contentLength, cancellationToken);
+                temp.Position = 0;
+                var validation = _validator.Validate(temp, fileName, contentLength ?? temp.Length);
+                if (!validation.Ok || validation.StartedAt is null || validation.EndedAt is null)
+                {
+                    throw new EcgUploadException(
+                        "CSV_CHECK_FAILED",
+                        validation.Message ?? "Файл CSV не прошёл проверку.",
+                        new { check = validation.FailedCheck, line = validation.Line });
+                }
+
+                if (!IntervalStitcher.TryPlan(
+                        new FragmentBounds(record.StartedAt, record.EndedAt),
+                        new FragmentBounds(validation.StartedAt.Value, validation.EndedAt.Value),
+                        out var plan,
+                        out var error))
+                {
+                    throw new EcgUploadException("VALIDATION_ERROR", error);
+                }
+
+                var oldDurationMs = (long)(record.EndedAt - record.StartedAt).TotalMilliseconds + CsvValidationConstants.SampleIntervalMs;
+                var incomingDurationMs = (long)(validation.EndedAt.Value - validation.StartedAt.Value).TotalMilliseconds + CsvValidationConstants.SampleIntervalMs;
+                var gapMs = plan.InsertedGap is null
+                    ? 0
+                    : plan.InsertedGap.EndOffsetMs - plan.InsertedGap.StartOffsetMs;
+                var newDurationMs = (long)(plan.EndedAt - plan.StartedAt).TotalMilliseconds + CsvValidationConstants.SampleIntervalMs;
+                var unusableMs = (double)record.UnusableRatio * oldDurationMs
+                    + (double)validation.UnusableRatio * incomingDurationMs
+                    + gapMs;
+                var ratio = (decimal)(unusableMs / newDurationMs);
+                if (ratio > (decimal)CsvValidationConstants.MaxUnusableRatio)
+                {
+                    throw new EcgUploadException("CSV_CHECK_FAILED", "Доля непригодных данных превышает 30%.", new { check = 12 });
+                }
+
+                temp.Position = 0;
+                await signalStore.EnsureSchemaAsync(cancellationToken);
+                await foreach (var batch in CsvSampleReader.ReadRawBatchesAsync(temp, cancellationToken: cancellationToken))
+                {
+                    var shifted = batch
+                        .Select(p => p with { OffsetMs = p.OffsetMs + plan.ShiftMs })
+                        .ToList();
+                    await signalStore.AppendRawSamplesAsync(recordId, shifted, cancellationToken);
+                }
+
+                if (plan.InsertedGap is not null)
+                {
+                    db.EcgGaps.Add(new EcgGap
+                    {
+                        Id = Guid.NewGuid(),
+                        RecordId = recordId,
+                        StartOffsetMs = plan.InsertedGap.StartOffsetMs,
+                        EndOffsetMs = plan.InsertedGap.EndOffsetMs,
+                        Reason = plan.InsertedGap.Reason
+                    });
+                }
+
+                foreach (var gap in validation.Gaps)
+                {
+                    db.EcgGaps.Add(new EcgGap
+                    {
+                        Id = Guid.NewGuid(),
+                        RecordId = recordId,
+                        StartOffsetMs = gap.StartOffsetMs + plan.ShiftMs,
+                        EndOffsetMs = gap.EndOffsetMs + plan.ShiftMs,
+                        Reason = gap.Reason
+                    });
+                }
+
+                record.EndedAt = plan.EndedAt;
+                record.SampleCount += validation.SampleCount;
+                record.UnusableRatio = decimal.Round(ratio, 4);
+                record.OriginalFilename = $"{record.OriginalFilename}+{Path.GetFileName(fileName)}";
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        await analysisService.ReanalyzeAsync(recordId, useNeuralNetwork, cancellationToken);
+        return new EcgUploadAcceptedResponse(recordId);
     }
 
     public async Task<IReadOnlyList<EcgRecordDto>> ListForUserAsync(

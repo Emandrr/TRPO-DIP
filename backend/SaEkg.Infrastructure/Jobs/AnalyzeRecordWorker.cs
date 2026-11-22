@@ -33,6 +33,7 @@ public sealed class AnalyzeRecordWorker(
             {
                 Guid? jobId = null;
                 Guid? recordId = null;
+                var useNeuralNetwork = false;
                 await using (var scope = scopeFactory.CreateAsyncScope())
                 {
                     var db = scope.ServiceProvider.GetRequiredService<SaEkgDbContext>();
@@ -69,9 +70,11 @@ public sealed class AnalyzeRecordWorker(
                     job.Attempts += 1;
                     await db.SaveChangesAsync(stoppingToken);
                     jobId = job.Id;
-                    recordId = JsonSerializer.Deserialize<JobPayload>(
+                    var payload = JsonSerializer.Deserialize<JobPayload>(
                         job.PayloadJson,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })?.RecordId;
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    recordId = payload?.RecordId;
+                    useNeuralNetwork = payload?.UseNeuralNetwork ?? false;
                 }
 
                 if (jobId is null || recordId is null || recordId == Guid.Empty)
@@ -83,7 +86,7 @@ public sealed class AnalyzeRecordWorker(
                 {
                     await using var scope = scopeFactory.CreateAsyncScope();
                     var analysis = scope.ServiceProvider.GetRequiredService<IEcgAnalysisService>();
-                    await analysis.AnalyzeRecordAsync(recordId.Value, stoppingToken);
+                    await analysis.AnalyzeRecordAsync(recordId.Value, useNeuralNetwork, stoppingToken);
                     await CompleteAsync(jobId.Value, success: true, null, stoppingToken);
                 }
                 catch (Exception ex)
@@ -139,5 +142,7 @@ public sealed class AnalyzeRecordWorker(
     private sealed class JobPayload
     {
         public Guid RecordId { get; set; }
+
+        public bool UseNeuralNetwork { get; set; }
     }
 }
