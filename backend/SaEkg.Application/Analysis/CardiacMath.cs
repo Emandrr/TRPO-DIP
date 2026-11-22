@@ -20,7 +20,6 @@ public static class CardiacMath
 
     private static RhythmMarkov BuildMarkov(IReadOnlyList<double> rr)
     {
-        // Prior of one count keeps every row stochastic when a rhythm state was not observed.
         var counts = new double[3, 3];
         for (var i = 0; i < 3; i++)
         {
