@@ -70,7 +70,8 @@ public sealed class EcgReportService(
                 a.ReferenceText)).ToList(),
             (summary?.Predictions ?? [])
                 .Select(p => new DiseaseScoreDto(p.Code, p.Title, p.Probability))
-                .ToList());
+                .ToList(),
+            summary?.Model);
     }
 
     public async Task AcceptAsync(Guid recordId, Guid doctorId, string? comment, CancellationToken cancellationToken = default)

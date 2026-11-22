@@ -1,3 +1,5 @@
+using SaEkg.Application.Analysis;
+
 namespace SaEkg.Application.Ecg;
 
 public interface IEcgAnalysisService
@@ -36,7 +38,8 @@ public sealed record EcgReportDto(
     AnalysisSummaryDto Summary,
     IReadOnlyList<EcgGapDto> Gaps,
     IReadOnlyList<EcgAnomalyDto> Anomalies,
-    IReadOnlyList<DiseaseScoreDto> Predictions);
+    IReadOnlyList<DiseaseScoreDto> Predictions,
+    MathematicalModel? Model);
 
 public sealed record AnalysisSummaryDto(
     double? HrMean,

@@ -28,6 +28,24 @@ public sealed record DetectedAnomaly(
 
 public sealed record DiseaseScore(string Code, string Title, double Probability);
 
+public sealed record RhythmMarkov(
+    IReadOnlyList<string> States,
+    IReadOnlyList<IReadOnlyList<double>> Transitions,
+    IReadOnlyList<double> Stationary,
+    int Steps);
+
+public sealed record VariabilityMetrics(
+    double? SdnnMs,
+    double? RmssdMs,
+    double? Pnn50,
+    double? Sd1Ms,
+    double? Sd2Ms,
+    double? QtcFridericia,
+    double? QtcFramingham,
+    double? QtcHodges);
+
+public sealed record MathematicalModel(RhythmMarkov Rhythm, VariabilityMetrics Variability);
+
 public sealed record AnalysisSummary(
     double? HrMean,
     double? HrMin,
@@ -37,7 +55,8 @@ public sealed record AnalysisSummary(
     double? RAmpMean,
     int CyclesTotal,
     int CyclesUndetermined,
-    IReadOnlyList<DiseaseScore>? Predictions = null);
+    IReadOnlyList<DiseaseScore>? Predictions = null,
+    MathematicalModel? Model = null);
 
 public sealed record AnalysisResult(
     AnalysisSummary Summary,

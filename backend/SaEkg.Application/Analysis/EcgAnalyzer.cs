@@ -63,6 +63,7 @@ public static class EcgAnalyzer
 
         allR.Sort();
         var (summary, anomalies) = MetricEngine.Analyze(allR, allFiducials, sex);
+        summary = summary with { Model = CardiacMath.Evaluate(allR, allFiducials) };
         if (useNeuralNetwork)
         {
             summary = summary with { Predictions = NeuralDiseaseModel.Predict(summary, anomalies) };
