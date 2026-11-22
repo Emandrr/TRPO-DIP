@@ -229,6 +229,7 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
         this.baselineUv = this.baseline(points);
         this.paintDetail();
       },
+      error: () => undefined,
     });
   }
 
@@ -523,7 +524,7 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
 
   private placeWindow(startMs: number): void {
     const maxStart = Math.max(0, this.durationMs - this.windowMs);
-    this.windowStartMs = Math.min(Math.max(0, startMs), maxStart);
+    this.windowStartMs = Math.round(Math.min(Math.max(0, startMs), maxStart));
     this.detail?.setScale('x', {
       min: this.windowStartMs / 1000,
       max: (this.windowStartMs + this.windowMs) / 1000,
@@ -535,7 +536,7 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
   private clampWindow(ms: number): number {
     const min = Math.min(200, Math.max(this.durationMs, 1));
     const max = Math.max(min, this.durationMs);
-    return Math.min(max, Math.max(min, ms));
+    return Math.round(Math.min(max, Math.max(min, ms)));
   }
 
   private syncLabel(): void {
