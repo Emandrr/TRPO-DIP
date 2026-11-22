@@ -107,7 +107,7 @@ public sealed class EcgReportService(
             return Array.Empty<DownsampledPoint>();
         }
 
-        maxPoints = Math.Clamp(maxPoints, 1, 5000);
+        maxPoints = Math.Clamp(maxPoints, 1, 200_000);
         return await signalStore.ReadFilteredDownsampledAsync(recordId, fromMs, toMs, maxPoints, cancellationToken);
     }
 

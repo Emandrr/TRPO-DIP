@@ -44,11 +44,12 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
   private readonly api = inject(EcgApiService);
   private readonly pxPerMm = 12;
   private readonly overviewHeight = 72;
-  private readonly detailHeight = 520;
+  private detailHeight = 520;
+  private halfMv = 2;
   private readonly trace = '#1b3a6b';
   private overview: uPlot | null = null;
   private detail: uPlot | null = null;
-  private overviewPoints: DownsampledPoint[] = [];
+  private samples: DownsampledPoint[] = [];
   private detailPoints: DownsampledPoint[] = [];
   private baselineUv = 0;
   private resizeObserver: ResizeObserver | null = null;
@@ -100,20 +101,22 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
 
   nudge(direction: number): void {
     this.placeWindow(this.windowStartMs + direction * this.windowMs * 0.5);
-    this.loadDetail();
   }
 
   setSpeed(mmPerSec: number): void {
     const center = this.windowStartMs + this.windowMs / 2;
     this.speed.set(mmPerSec);
     this.syncPaper(center);
-    this.loadDetail();
   }
 
   setGain(mmPerMv: number): void {
     this.gain.set(mmPerMv);
-    this.detail?.setScale('y', this.paperY());
-    this.detail?.redraw();
+    this.fitPaper();
+    if (!this.detail) {
+      return;
+    }
+    this.detail.setSize({ width: this.plotWidth(this.detailEl.nativeElement), height: this.detailHeight });
+    this.detail.setScale('y', { min: -this.halfMv, max: this.halfMv });
   }
 
   toggleMark(): void {
@@ -123,7 +126,6 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
 
   jump(startMs: number, endMs: number): void {
     this.placeWindow((startMs + endMs) / 2 - this.windowMs / 2);
-    this.loadDetail();
   }
 
   jumpToAnomaly(item: EcgAnomaly): void {
@@ -195,46 +197,37 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
     this.speed.set(50);
     this.gain.set(10);
     this.windowStartMs = 0;
+    this.samples = [];
+    this.detailPoints = [];
     this.draft.set(null);
     this.syncPaper(0);
     this.api.listMarks(this.recordId).subscribe({
       next: (items) => this.saved.set(items),
       error: () => this.saved.set([]),
     });
-    this.loadOverview();
-    this.loadDetail();
+    this.loadRecording();
   }
 
-  private loadOverview(): void {
+  private loadRecording(): void {
+    const token = ++this.detailToken;
     this.loading.set(true);
-    this.api.getSignal(this.recordId, 0, this.durationMs, 3000).subscribe({
+    this.api.getSignal(this.recordId, 0, this.durationMs, 200_000).subscribe({
       next: (points) => {
-        this.paintOverview(points);
+        if (token !== this.detailToken) {
+          return;
+        }
+        this.samples = points;
+        this.baselineUv = this.baseline(points);
+        this.fitPaper();
+        this.paintOverview(this.sparkline(points));
+        this.syncPaper(0);
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
     });
   }
 
-  private loadDetail(): void {
-    const token = ++this.detailToken;
-    const from = this.windowStartMs;
-    const to = Math.min(this.durationMs, from + this.windowMs);
-    this.api.getSignal(this.recordId, from, to, 4000).subscribe({
-      next: (points) => {
-        if (token !== this.detailToken) {
-          return;
-        }
-        this.detailPoints = points;
-        this.baselineUv = this.baseline(points);
-        this.paintDetail();
-      },
-      error: () => undefined,
-    });
-  }
-
   private paintOverview(points: DownsampledPoint[]): void {
-    this.overviewPoints = points;
     const data: uPlot.AlignedData = [
       points.map((point) => point.offsetMs / 1000),
       points.map((point) => (point.minUv + point.maxUv) / 2),
@@ -266,7 +259,6 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
               const start = u.posToVal(left, 'x') * 1000;
               const end = widthPx < 4 ? start : u.posToVal(left + widthPx, 'x') * 1000;
               this.placeWindow((start + end) / 2 - this.windowMs / 2);
-              this.loadDetail();
             },
           ],
         },
@@ -277,21 +269,23 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   private paintDetail(): void {
-    const from = this.windowStartMs / 1000;
-    const to = (this.windowStartMs + this.windowMs) / 1000;
     const points = this.detailPoints;
-    const data: uPlot.AlignedData = [
-      points.map((point) => point.offsetMs / 1000),
-      points.map((point) => this.mv((point.minUv + point.maxUv) / 2)),
-    ];
+    const data = this.seriesData(points);
     const marking = this.marking();
     this.detail?.destroy();
     this.detail = new uPlot(
       {
         width: this.plotWidth(this.detailEl.nativeElement),
         height: this.detailHeight,
-        series: [{}, { stroke: this.trace, width: 2.5, points: { show: false } }],
-        scales: { x: { time: false, min: from, max: Math.max(to, from + 0.001) }, y: this.paperY() },
+        series: [{}, { stroke: this.trace, width: 2.5, points: { show: false }, scale: 'y', auto: false }],
+        scales: {
+          x: {
+            time: false,
+            auto: false,
+            range: () => [this.windowStartMs / 1000, (this.windowStartMs + this.windowMs) / 1000],
+          },
+          y: { auto: false, range: () => [-this.halfMv, this.halfMv] },
+        },
         axes: [this.timeAxis(), this.voltageAxis()],
         legend: { show: false },
         cursor: {
@@ -481,9 +475,62 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
     u.ctx.fillRect(left, u.bbox.top, right - left, u.bbox.height);
   }
 
-  private paperY(): { min: number; max: number } {
-    const half = (this.detailHeight - 36) / 2 / (this.gain() * this.pxPerMm);
-    return { min: -half, max: half };
+  private seriesData(points: DownsampledPoint[]): uPlot.AlignedData {
+    return [
+      points.map((point) => point.offsetMs / 1000),
+      points.map((point) => this.mv((point.minUv + point.maxUv) / 2)),
+    ];
+  }
+
+  private fitPaper(): void {
+    const pxPerMv = this.gain() * this.pxPerMm;
+    const peak = this.peakMv();
+    let half = Math.max(2, peak * 1.2);
+    let height = Math.round(half * 2 * pxPerMv + 48);
+    if (height > 1200) {
+      height = 1200;
+      half = (height - 48) / 2 / pxPerMv;
+    }
+    if (height < 360) {
+      height = 360;
+      half = (height - 48) / 2 / pxPerMv;
+    }
+    this.halfMv = half;
+    this.detailHeight = height;
+  }
+
+  private peakMv(): number {
+    let peak = 0;
+    for (const point of this.samples) {
+      peak = Math.max(peak, Math.abs(this.mv(point.minUv)), Math.abs(this.mv(point.maxUv)));
+    }
+    return peak;
+  }
+
+  private sparkline(points: DownsampledPoint[]): DownsampledPoint[] {
+    const buckets = 1600;
+    if (points.length <= buckets) {
+      return points;
+    }
+    const size = Math.ceil(points.length / buckets);
+    const out: DownsampledPoint[] = [];
+    for (let i = 0; i < points.length; i += size) {
+      const end = Math.min(points.length, i + size);
+      let min = points[i].minUv;
+      let max = points[i].maxUv;
+      for (let j = i + 1; j < end; j++) {
+        min = Math.min(min, points[j].minUv);
+        max = Math.max(max, points[j].maxUv);
+      }
+      out.push({ offsetMs: points[i].offsetMs, minUv: min, maxUv: max });
+    }
+    return out;
+  }
+
+  private visibleSamples(): DownsampledPoint[] {
+    const from = this.windowStartMs;
+    const to = from + this.windowMs;
+    return this.samples.filter((point) => point.offsetMs >= from && point.offsetMs <= to);
   }
 
   private mv(uv: number): number {
@@ -525,12 +572,18 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
   private placeWindow(startMs: number): void {
     const maxStart = Math.max(0, this.durationMs - this.windowMs);
     this.windowStartMs = Math.round(Math.min(Math.max(0, startMs), maxStart));
-    this.detail?.setScale('x', {
-      min: this.windowStartMs / 1000,
-      max: (this.windowStartMs + this.windowMs) / 1000,
-    });
-    this.overview?.redraw();
+    this.detailPoints = this.visibleSamples();
     this.syncLabel();
+    this.overview?.redraw();
+    if (this.samples.length === 0) {
+      return;
+    }
+    if (!this.detail) {
+      this.paintDetail();
+      return;
+    }
+    this.detail.setData(this.seriesData(this.detailPoints));
+    this.detail.setScale('x', { min: this.windowStartMs / 1000, max: (this.windowStartMs + this.windowMs) / 1000 });
   }
 
   private clampWindow(ms: number): number {
@@ -545,7 +598,8 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   private paperTime(sec: number): string {
-    const text = Math.max(0, sec).toFixed(1).replace('.', ',');
+    const digits = this.speed() >= 100 ? 2 : 1;
+    const text = Math.max(0, sec).toFixed(digits).replace('.', ',');
     return `${text} с`;
   }
 
@@ -573,14 +627,12 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
     this.overview?.setSize({ width, height: this.overviewHeight });
     this.detail?.setSize({ width, height: this.detailHeight });
     this.syncPaper(this.windowStartMs + this.windowMs / 2);
-    this.loadDetail();
   }
 
   private readonly onWheel = (event: WheelEvent): void => {
     event.preventDefault();
     const direction = event.deltaY > 0 ? 1 : -1;
     this.placeWindow(this.windowStartMs + direction * this.windowMs * 0.2);
-    this.loadDetail();
   };
 
   private readonly onPointerDown = (event: PointerEvent): void => {
@@ -605,6 +657,5 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
       return;
     }
     this.pan = null;
-    this.loadDetail();
   };
 }
