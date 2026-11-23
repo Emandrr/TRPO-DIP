@@ -107,21 +107,6 @@ def write_flat():
     (OUT / "11-flat-20s.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def bpm_at(ms):
-    hour = ms / 3_600_000
-    if 2 <= hour < 2.4:
-        base = 112
-    elif 6 <= hour < 6.25:
-        base = 46
-    elif 9 <= hour < 9.15:
-        base = 120
-    elif hour < 4:
-        base = 72
-    else:
-        base = 68
-    return base * (1 + 0.03 * math.sin(ms / 3500))
-
-
 def format_ts(offset_ms):
     ms = offset_ms % 1000
     total_s = offset_ms // 1000
@@ -132,24 +117,67 @@ def format_ts(offset_ms):
     return f"2026-01-01 {hour:02d}:{minute:02d}:{second:02d}.{ms:03d}"
 
 
+def ecg_mv(ms_from_r):
+    sec = ms_from_r / 1000.0
+    return (
+        gauss(sec, -0.160, 0.018, 0.16)
+        + gauss(sec, -0.040, 0.008, -0.15)
+        + gauss(sec, 0.000, 0.007, 1.10)
+        + gauss(sec, 0.036, 0.008, -0.30)
+        + gauss(sec, 0.200, 0.040, 0.28)
+    )
+
+
+def holter_rr(beat_ms):
+    hour = beat_ms / 3_600_000
+    if 2 <= hour < 2.4:
+        bpm = 112
+    elif 6 <= hour < 6.25:
+        bpm = 46
+    elif 9 <= hour < 9.15:
+        bpm = 120
+    elif hour < 4:
+        bpm = 72
+    else:
+        bpm = 68
+    bpm *= 1 + 0.03 * math.sin(beat_ms / 4000.0)
+    return max(300, int(round(60000 / bpm / 4.0)) * 4)
+
+
 def write_holter():
     path = OUT / "09-holter-12h.csv"
     step = 4
     count = 12 * 60 * 60 * 1000 // step
-    table = [int(round(max(-5.0, min(5.0, beat(i / 1000.0))) * 1000)) for i in range(1000)]
+    total = count * step
     gap_at = 4 * 60 * 60 * 1000
-    gapped = False
-    offset = 0
+    lo, hi = -320, 520
+    table = [int(round(max(-5.0, min(5.0, ecg_mv(ms))) * 1000)) for ms in range(lo, hi, step)]
+
+    beats = []
+    cursor = 200
+    while cursor < total + hi:
+        beats.append(cursor)
+        cursor += holter_rr(cursor)
+        if beats[-1] < gap_at <= cursor:
+            cursor += 200
+
     buf = []
+    offset = 0
+    gapped = False
+    beat_index = 0
     with path.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write("timestamp,value,errors\n")
         for _ in range(count):
             if not gapped and offset >= gap_at:
                 offset += 200
                 gapped = True
-            rr = 60000.0 / bpm_at(offset)
-            phase = (offset % rr) / rr
-            adc = table[min(999, int(phase * 1000))]
+            while beat_index + 1 < len(beats) and beats[beat_index + 1] < offset + lo:
+                beat_index += 1
+            adc = 0
+            for index in range(beat_index, min(beat_index + 3, len(beats))):
+                delta = offset - beats[index]
+                if lo <= delta < hi:
+                    adc += table[(delta - lo) // step]
             buf.append(f"{format_ts(offset)},{adc},NoError\n")
             if len(buf) >= 100_000:
                 handle.write("".join(buf))
@@ -157,7 +185,7 @@ def write_holter():
             offset += step
         if buf:
             handle.write("".join(buf))
-    print(path, "bytes", path.stat().st_size)
+    print(path, "bytes", path.stat().st_size, "beats", len(beats))
 
 
 def main():

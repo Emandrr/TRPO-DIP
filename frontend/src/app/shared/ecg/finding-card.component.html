@@ -1,0 +1,26 @@
+<article class="finding">
+  <div class="head">
+    @if (selectable) {
+      <mat-checkbox [checked]="selected" (click)="$event.stopPropagation()" (change)="toggled.emit($event.checked)" />
+    }
+    <button type="button" (click)="opened.emit()">{{ index }}. {{ titleOf(item) }}</button>
+  </div>
+  <p>
+    {{ t.findingInterval }}: {{ stamp(item.startMs) }} – {{ stamp(item.endMs) }}
+    <span>{{ t.findingHr }} {{ heartText() }} уд/мин</span>
+  </p>
+  @if (valueText() || item.reference) {
+    <p>
+      @if (valueText()) {
+        <span>{{ t.findingValue }}: {{ valueText() }}.</span>
+      }
+      @if (item.reference) {
+        <span>{{ t.findingReference }}: {{ item.reference }}.</span>
+      }
+    </p>
+  }
+  <div class="trend" aria-hidden="true">
+    <span [style.left.%]="markLeft()" [style.width.%]="markWidth()"></span>
+  </div>
+  <canvas #strip></canvas>
+</article>

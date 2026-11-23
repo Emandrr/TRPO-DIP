@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -7,18 +7,19 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { EcgRecord, EcgReport } from '../../../core/api/api.models';
+import { EcgAnomaly, EcgRecord, EcgReport } from '../../../core/api/api.models';
 import { EcgApiService } from '../../../core/api/ecg-api.service';
 import { MedicalApiService } from '../../../core/api/medical-api.service';
 import { RU } from '../../../core/i18n/ru';
 import { NotificationService } from '../../../core/notifications/notification.service';
+import { pickImportant } from '../../../shared/ecg/anomaly-rank';
 import { EcgChartComponent } from '../../../shared/ecg/ecg-chart.component';
+import { FindingCardComponent } from '../../../shared/ecg/finding-card.component';
 import { ConfirmService } from '../../../shared/ui/confirm.service';
 import {
   doctorWaitText,
   failureLabel,
   metric,
-  offsetClock,
   recordStatusLabel,
   recordingDuration,
   reportStatusLabel,
@@ -43,6 +44,7 @@ import {
     RouterLink,
     DatePipe,
     EcgChartComponent,
+    FindingCardComponent,
   ],
   templateUrl: './doctor-ecg-detail.page.html',
   styleUrl: './doctor-ecg-detail.page.scss',
@@ -66,9 +68,10 @@ export class DoctorEcgDetailPage implements OnInit, OnDestroy {
   readonly reportLabel = reportStatusLabel;
   readonly unusable = unusableText;
   readonly metric = metric;
-  readonly clock = offsetClock;
   readonly failure = failureLabel;
   readonly waitText = doctorWaitText;
+  readonly findings = computed(() => pickImportant(this.report()?.anomalies ?? []));
+  @ViewChild(EcgChartComponent) private chart?: EcgChartComponent;
   private pollTimer: number | null = null;
 
   readonly decisionForm = this.fb.nonNullable.group({
@@ -186,6 +189,29 @@ export class DoctorEcgDetailPage implements OnInit, OnDestroy {
           error: () => this.busy.set(false),
         });
       });
+  }
+
+  showAnomaly(item: EcgAnomaly): void {
+    this.chart?.jumpToAnomaly(item);
+  }
+
+  downloadPdf(): void {
+    const ids = [...this.selectedAnomalies()];
+    if (ids.length === 0) {
+      this.notifications.info(this.t.pdfNeedsSelection);
+      return;
+    }
+    const name = this.record()?.originalFilename?.replace(/\.csv$/i, '') || 'ekg-report';
+    this.ecgApi.downloadReportPdf(this.recordId, ids).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${name}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+    });
   }
 
   createDiagnosis(): void {

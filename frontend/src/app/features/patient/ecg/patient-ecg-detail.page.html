@@ -10,7 +10,7 @@
         [recordId]="id"
         [durationMs]="durationMs()"
         [heartRate]="r.summary.hrMean"
-        [anomalies]="r.anomalies"
+        [anomalies]="findings()"
         [gaps]="r.gaps"
       />
     }
@@ -45,21 +45,24 @@
       </mat-card-content>
     </mat-card>
 
-    <h2>{{ t.events }}</h2>
-    @if (r.anomalies.length === 0) {
+    <div class="findings-head">
+      <h2>{{ t.findingsTitle }}</h2>
+      <button mat-stroked-button type="button" (click)="downloadPdf()">{{ t.downloadPdf }}</button>
+    </div>
+    <p>{{ t.acceptedLead }} {{ r.lead }}</p>
+    @if (findings().length === 0) {
       <p class="hint">{{ t.noAnomalies }}</p>
     } @else {
-      <ul class="events">
-        @for (a of r.anomalies; track a.id) {
-          <li>
-            <strong>{{ a.title }}</strong>
-            <span> {{ clock(a.startMs) }}–{{ clock(a.endMs) }}</span>
-            @if (a.valueMax != null) {
-              <span> · {{ a.valueMin }}…{{ a.valueMax }} {{ a.unit }}</span>
-            }
-          </li>
-        }
-      </ul>
+      @for (a of findings(); track a.id; let i = $index) {
+        <app-finding-card
+          [recordId]="id"
+          [item]="a"
+          [index]="i + 1"
+          [durationMs]="durationMs()"
+          [heartRate]="r.summary.hrMean"
+          (opened)="showAnomaly(a)"
+        />
+      }
     }
 
   } @else {

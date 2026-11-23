@@ -147,6 +147,17 @@ export function recordingDuration(startedAt: string, endedAt: string): string {
   return `${seconds} с`;
 }
 
+export function offsetStamp(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) {
+    return '—';
+  }
+  const total = Math.floor(ms / 1000);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 export function offsetClock(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) {
     return '—';

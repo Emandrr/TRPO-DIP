@@ -7,14 +7,9 @@ namespace SaEkg.Infrastructure.Pdf;
 
 public sealed class TempPasswordPdfService : ITempPasswordPdfService
 {
-    private static int _resolverSet;
-
     public TempPasswordPdfService()
     {
-        if (Interlocked.Exchange(ref _resolverSet, 1) == 0)
-        {
-            GlobalFontSettings.FontResolver = new SaEkgFontResolver();
-        }
+        SaEkgFontResolver.Ensure();
     }
 
     public byte[] Render(string email, string temporaryPassword)

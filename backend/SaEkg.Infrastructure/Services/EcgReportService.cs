@@ -162,6 +162,12 @@ public sealed class EcgReportService(
         ("RR", _) => "Нарушение RR",
         ("QTC", _) => "Удлинение QTc",
         ("ST", _) => "Смещение ST",
+        ("RR_DEV", _) => "Нестабильный RR",
+        ("PR", _) => "Интервал PR",
+        ("P_WAVE", _) => "Зубец P",
+        ("QRS_DUR", _) => "QRS",
+        ("QRS_SHAPE", _) => "Форма QRS",
+        ("QT", _) => "Интервал QT",
         _ => code
     };
 }
