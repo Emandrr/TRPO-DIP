@@ -190,6 +190,32 @@ public sealed class EcgRecordsController(
         }
     }
 
+    [HttpGet("{id:guid}/report.pdf")]
+    public async Task<IActionResult> ReportPdf(
+        Guid id,
+        [FromServices] IEcgReportPdfService pdf,
+        [FromQuery] Guid[]? ids,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUser(out var userId, out var role))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            IReadOnlyCollection<Guid>? selected = Request.Query.ContainsKey("ids") ? ids ?? [] : null;
+            var bytes = await pdf.RenderAsync(id, userId, role, selected, cancellationToken);
+            return bytes is null
+                ? NotFound()
+                : File(bytes, "application/pdf", "ekg-report.pdf");
+        }
+        catch (EcgUploadException ex)
+        {
+            return MapError(ex);
+        }
+    }
+
     [HttpPost("{id:guid}/report/accept")]
     [Authorize(Roles = UserRole.Doctor)]
     public async Task<IActionResult> Accept(Guid id, [FromBody] DecisionRequest? body, CancellationToken cancellationToken)

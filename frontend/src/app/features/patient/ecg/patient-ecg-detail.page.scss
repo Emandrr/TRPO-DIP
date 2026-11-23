@@ -17,3 +17,33 @@
   margin-top: 1rem;
   color: rgba(0, 0, 0, 0.55);
 }
+
+.findings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.events {
+  display: grid;
+}
+
+.events button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  border: 0;
+  border-bottom: 1px solid #ddd;
+  background: transparent;
+  padding: 0.4rem 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.events strong {
+  color: #b71c1c;
+}

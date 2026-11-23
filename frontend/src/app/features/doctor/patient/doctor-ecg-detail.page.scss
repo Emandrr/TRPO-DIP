@@ -29,9 +29,33 @@
   gap: 0.5rem;
 }
 
+.findings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .anoms {
   display: grid;
+  gap: 0.15rem;
+}
+
+.anom {
+  display: flex;
+  align-items: center;
   gap: 0.35rem;
+}
+
+.anom button {
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: #b71c1c;
 }
 
 h3 {

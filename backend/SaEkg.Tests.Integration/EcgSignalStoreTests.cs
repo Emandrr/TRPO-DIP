@@ -34,6 +34,8 @@ public sealed class EcgSignalStoreTests
 
         points.Should().NotBeEmpty();
         points.Count.Should().BeLessThanOrEqualTo(2000);
+        points[0].OffsetMs.Should().Be(0);
+        points[^1].OffsetMs.Should().BeGreaterThan(count * 2L);
 
         await store.DeleteByRecordIdAsync(recordId);
         var afterDelete = await store.ReadFilteredDownsampledAsync(recordId, 0, count * 4L, 100);

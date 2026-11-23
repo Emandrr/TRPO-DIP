@@ -203,7 +203,7 @@ public sealed class EcgSignalStore : IEcgSignalStore, IAsyncDisposable
             cmd.CommandText =
                 $"""
                 SELECT
-                  (offset_ms / {bucketMs}) * {bucketMs} AS bucket_start,
+                  (offset_ms // {bucketMs}) * {bucketMs} AS bucket_start,
                   MIN(value) AS min_uv,
                   MAX(value) AS max_uv
                 FROM filtered_samples

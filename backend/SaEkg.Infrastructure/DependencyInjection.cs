@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddSingleton<IPendingTempPasswordStore, PendingTempPasswordStore>();
         services.AddSingleton<ITempPasswordPdfService, TempPasswordPdfService>();
+        services.AddScoped<IEcgReportPdfService, EcgReportPdfService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAdminUserService, AdminUserService>();
         services.AddScoped<IDeviceService, DeviceService>();

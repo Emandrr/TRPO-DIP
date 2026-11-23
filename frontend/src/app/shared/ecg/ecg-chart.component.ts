@@ -14,6 +14,7 @@ import uPlot from 'uplot';
 import { DownsampledPoint, EcgAnomaly, EcgGap, EcgMark } from '../../core/api/api.models';
 import { EcgApiService } from '../../core/api/ecg-api.service';
 import { RU } from '../../core/i18n/ru';
+import { anomalyTitle, pickImportant } from './anomaly-rank';
 
 interface DraftMark {
   startMs: number;
@@ -60,6 +61,7 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
   private windowMs = 2_000;
   private detailToken = 0;
   private lastWidth = 0;
+  private anomalyKey = '';
 
   readonly rangeLabel = signal('');
   readonly loading = signal(false);
@@ -74,6 +76,12 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
     if (changes['recordId'] || changes['durationMs']) {
       this.bootstrap();
     } else if (changes['anomalies'] || changes['gaps']) {
+      const key = this.anomalies.map((item) => item.id).join('|');
+      if (key === this.anomalyKey && !changes['gaps']) {
+        return;
+      }
+      this.anomalyKey = key;
+      this.drawNavigator();
       this.detail?.redraw();
     }
   }
@@ -386,13 +394,19 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
     for (const gap of this.gaps) {
       this.shade(u, gap.startMs, gap.endMs, 'rgba(120, 120, 120, 0.18)');
     }
-    for (const item of this.anomalies) {
-      this.shade(u, item.startMs, item.endMs, 'rgba(27, 58, 107, 0.06)');
-      this.caption(u, item.startMs, item.title, '#1b3a6b');
+    const shown = this.visibleFinding(u);
+    if (shown) {
+      this.shade(u, shown.startMs, shown.endMs, 'rgba(183, 28, 28, 0.1)');
+      this.caption(u, anomalyTitle(shown), '#b71c1c');
     }
+    const viewStart = (u.scales['x'].min ?? 0) * 1000;
+    const viewEnd = (u.scales['x'].max ?? 0) * 1000;
     for (const mark of this.saved()) {
+      if (mark.endMs < viewStart || mark.startMs > viewEnd) {
+        continue;
+      }
       this.shade(u, mark.startMs, mark.endMs, 'rgba(183, 28, 28, 0.08)');
-      this.caption(u, mark.startMs, mark.label, '#b71c1c');
+      this.caption(u, mark.label, '#b71c1c');
     }
     const draft = this.draft();
     if (draft) {
@@ -444,16 +458,32 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
     ctx.stroke();
   }
 
-  private caption(u: uPlot, startMs: number, text: string, color: string): void {
-    const x = u.valToPos(startMs / 1000, 'x', true);
-    if (x < u.bbox.left - 8 || x > u.bbox.left + u.bbox.width) {
-      return;
-    }
+  private visibleFinding(u: uPlot): EcgAnomaly | null {
+    const viewStart = (u.scales['x'].min ?? 0) * 1000;
+    const viewEnd = (u.scales['x'].max ?? 0) * 1000;
+    const order = ['PAUSE', 'HR', 'ST', 'QTC', 'RR_DEV', 'RR', 'QRS_DUR', 'PR', 'QT', 'P_WAVE'];
+    const visible = pickImportant(this.anomalies).filter(
+      (item) => item.endMs >= viewStart && item.startMs <= viewEnd,
+    );
+    const rank = (code: string) => {
+      const index = order.indexOf(code);
+      return index < 0 ? order.length : index;
+    };
+    visible.sort((a, b) => rank(a.code) - rank(b.code) || a.startMs - b.startMs);
+    return visible[0] ?? null;
+  }
+
+  private caption(u: uPlot, text: string, color: string): void {
     const ctx = u.ctx;
     ctx.save();
-    ctx.fillStyle = color;
     ctx.font = '12px Segoe UI, sans-serif';
-    ctx.fillText(text, Math.min(x + 4, u.bbox.left + u.bbox.width - 48), u.bbox.top + 16);
+    const textWidth = ctx.measureText(text).width;
+    const x = Math.max(u.bbox.left + 8, u.bbox.left + u.bbox.width - textWidth - 10);
+    const y = u.bbox.top + 16;
+    ctx.fillStyle = 'rgba(255, 240, 242, 0.92)';
+    ctx.fillRect(x - 4, y - 12, textWidth + 8, 16);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
     ctx.restore();
   }
 
@@ -707,8 +737,24 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
     const yOf = (uv: number) => 6 + (1 - (uv - lo) / (hi - lo)) * (plotBottom - 8);
     const xOf = (ms: number) => (ms / this.durationMs) * width;
     ctx.beginPath();
+    points.forEach((point, index) => {
+      const x = xOf(point.offsetMs);
+      const y = yOf(point.maxUv);
+      if (index === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    });
+    for (let index = points.length - 1; index >= 0; index -= 1) {
+      ctx.lineTo(xOf(points[index].offsetMs), yOf(points[index].minUv));
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(27, 58, 107, 0.22)';
+    ctx.fill();
+    ctx.beginPath();
     ctx.strokeStyle = this.trace;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.4;
     ctx.lineJoin = 'round';
     points.forEach((point, index) => {
       const x = xOf(point.offsetMs);
@@ -720,21 +766,16 @@ export class EcgChartComponent implements OnChanges, OnInit, OnDestroy {
       }
     });
     ctx.stroke();
-    ctx.beginPath();
-    ctx.lineWidth = 1;
-    for (const point of points) {
-      if (point.maxUv - point.minUv < 40) {
-        continue;
-      }
-      const x = xOf(point.offsetMs);
-      ctx.moveTo(x, yOf(point.minUv));
-      ctx.lineTo(x, yOf(point.maxUv));
-    }
-    ctx.stroke();
     const x0 = xOf(this.windowStartMs);
     const x1 = xOf(Math.min(this.durationMs, this.windowStartMs + this.windowMs));
     ctx.fillStyle = 'rgba(27, 58, 107, 0.18)';
     ctx.fillRect(x0, 0, Math.max(3, x1 - x0), plotBottom);
+    ctx.fillStyle = '#b71c1c';
+    for (const item of pickImportant(this.anomalies)) {
+      const markX = xOf(item.startMs);
+      const markEnd = Math.max(markX + 3, xOf(item.endMs));
+      ctx.fillRect(markX, 4, markEnd - markX, 7);
+    }
     ctx.fillStyle = '#546e7a';
     ctx.font = '11px Segoe UI, sans-serif';
     const ticks = this.durationMs >= 3_600_000 ? 6 : 4;
