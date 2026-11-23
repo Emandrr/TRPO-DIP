@@ -19,6 +19,14 @@ export class EcgApiService {
     return this.http.get<EcgReport>(`/api/v1/ecg-records/${id}/report`);
   }
 
+  downloadReportPdf(id: string, anomalyIds?: string[]): Observable<Blob> {
+    const params: Record<string, string | string[]> = {};
+    if (anomalyIds) {
+      params['ids'] = anomalyIds;
+    }
+    return this.http.get(`/api/v1/ecg-records/${id}/report.pdf`, { params, responseType: 'blob' });
+  }
+
   getSignal(id: string, fromMs: number, toMs: number, maxPoints = 2000): Observable<DownsampledPoint[]> {
     return this.http.get<DownsampledPoint[]>(`/api/v1/ecg-records/${id}/signal`, {
       params: {

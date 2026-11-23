@@ -6,6 +6,14 @@ public sealed class SaEkgFontResolver : IFontResolver
 {
     public const string FaceName = "SaEkg#";
 
+    public static void Ensure()
+    {
+        if (GlobalFontSettings.FontResolver is null)
+        {
+            GlobalFontSettings.FontResolver = new SaEkgFontResolver();
+        }
+    }
+
     private static readonly string[] Candidates =
     [
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf"),

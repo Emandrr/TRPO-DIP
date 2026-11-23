@@ -10,7 +10,7 @@
         [recordId]="recordId"
         [durationMs]="durationMs()"
         [heartRate]="r.summary.hrMean"
-        [anomalies]="r.anomalies"
+        [anomalies]="findings()"
         [gaps]="r.gaps"
       />
     }
@@ -101,20 +101,27 @@
             <input matInput formControlName="diagnosedOn" />
           </mat-form-field>
 
-          <h3>{{ t.events }}</h3>
-          @if (r.anomalies.length === 0) {
+          <div class="findings-head">
+            <h3>{{ t.findingsTitle }}</h3>
+            <button mat-stroked-button type="button" (click)="downloadPdf()">{{ t.downloadPdf }}</button>
+          </div>
+          <p>{{ t.acceptedLead }} {{ r.lead }}</p>
+          @if (findings().length === 0) {
             <p>{{ t.noAnomalies }}</p>
           } @else {
-            <div class="anoms">
-              @for (a of r.anomalies; track a.id) {
-                <mat-checkbox
-                  [checked]="selectedAnomalies().has(a.id)"
-                  (change)="toggleAnomaly(a.id, $event.checked)"
-                >
-                  {{ a.title }} · {{ clock(a.startMs) }}–{{ clock(a.endMs) }}
-                </mat-checkbox>
-              }
-            </div>
+            @for (a of findings(); track a.id; let i = $index) {
+              <app-finding-card
+                [recordId]="recordId"
+                [item]="a"
+                [index]="i + 1"
+                [durationMs]="durationMs()"
+                [heartRate]="r.summary.hrMean"
+                [selectable]="true"
+                [selected]="selectedAnomalies().has(a.id)"
+                (toggled)="toggleAnomaly(a.id, $event)"
+                (opened)="showAnomaly(a)"
+              />
+            }
           }
 
           <button mat-flat-button color="primary" type="submit">{{ t.createDiagnosis }}</button>

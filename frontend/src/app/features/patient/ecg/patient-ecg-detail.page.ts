@@ -1,17 +1,18 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { EcgRecord, EcgReport } from '../../../core/api/api.models';
+import { EcgAnomaly, EcgRecord, EcgReport } from '../../../core/api/api.models';
 import { EcgApiService } from '../../../core/api/ecg-api.service';
 import { RU } from '../../../core/i18n/ru';
+import { pickImportant } from '../../../shared/ecg/anomaly-rank';
 import { EcgChartComponent } from '../../../shared/ecg/ecg-chart.component';
+import { FindingCardComponent } from '../../../shared/ecg/finding-card.component';
 import { EcgInsightsComponent } from '../../../shared/ecg/ecg-insights.component';
 import {
   failureLabel,
   metric,
-  offsetClock,
   patientWaitText,
   recordStatusLabel,
   recordingDuration,
@@ -21,7 +22,7 @@ import {
 
 @Component({
   selector: 'app-patient-ecg-detail-page',
-  imports: [MatCardModule, MatButtonModule, RouterLink, DatePipe, EcgChartComponent, EcgInsightsComponent],
+  imports: [MatCardModule, MatButtonModule, RouterLink, DatePipe, EcgChartComponent, FindingCardComponent, EcgInsightsComponent],
   templateUrl: './patient-ecg-detail.page.html',
   styleUrl: './patient-ecg-detail.page.scss',
 })
@@ -34,9 +35,10 @@ export class PatientEcgDetailPage implements OnInit, OnDestroy {
   readonly reportLabel = reportStatusLabel;
   readonly unusable = unusableText;
   readonly metric = metric;
-  readonly clock = offsetClock;
   readonly failure = failureLabel;
   readonly waitText = patientWaitText;
+  readonly findings = computed(() => pickImportant(this.report()?.anomalies ?? []));
+  @ViewChild(EcgChartComponent) private chart?: EcgChartComponent;
   readonly report = signal<EcgReport | null>(null);
   private timer: number | null = null;
   id = '';
@@ -72,6 +74,24 @@ export class PatientEcgDetailPage implements OnInit, OnDestroy {
     const start = Date.parse(record.startedAt);
     const end = Date.parse(record.endedAt);
     return Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, end - start) : 0;
+  }
+
+  showAnomaly(item: EcgAnomaly): void {
+    this.chart?.jumpToAnomaly(item);
+  }
+
+  downloadPdf(): void {
+    const name = this.record()?.originalFilename?.replace(/\.csv$/i, '') || 'ekg-report';
+    this.api.downloadReportPdf(this.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${name}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+    });
   }
 
   private load(silent = false): void {
