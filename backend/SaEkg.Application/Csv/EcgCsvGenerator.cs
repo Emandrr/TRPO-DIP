@@ -11,12 +11,13 @@ public static class EcgCsvGenerator
         int intervalMs = 4,
         double noiseAmplitude = 0,
         IReadOnlyCollection<int>? errorSampleIndexes = null,
-        IReadOnlyDictionary<int, int>? gapsAfterIndexMs = null)
+        IReadOnlyDictionary<int, int>? gapsAfterIndexMs = null,
+        DateTime? startedAt = null)
     {
         var sampleCount = (int)(duration.TotalMilliseconds / intervalMs);
         var sb = new StringBuilder(sampleCount * 48);
         sb.Append("timestamp,value,errors\n");
-        var start = new DateTime(2026, 1, 1, 8, 0, 0, 0, DateTimeKind.Unspecified);
+        var start = startedAt ?? new DateTime(2026, 1, 1, 8, 0, 0, 0, DateTimeKind.Unspecified);
         var rrMs = 60_000.0 / heartRateBpm;
         long offset = 0;
         var errors = errorSampleIndexes is null ? null : new HashSet<int>(errorSampleIndexes);
