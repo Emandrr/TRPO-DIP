@@ -330,7 +330,25 @@ test.describe('Adaptivity 360px (§8.12)', () => {
   for (const route of screens) {
     test(`${route} has no horizontal overflow at 360`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'mobile-360', 'only mobile-360');
+      if (route === '/change-password') {
+        await page.addInitScript(() => {
+          localStorage.setItem(
+            'saekg.auth',
+            JSON.stringify({
+              accessToken: 'test',
+              refreshToken: 'test',
+              accessTokenExpiresAt: '2099-01-01T00:00:00.000Z',
+              mustChangePassword: true,
+              role: 'Doctor',
+              userId: '00000000-0000-0000-0000-000000000001',
+            }),
+          );
+        });
+      }
       await page.goto(route);
+      if (route === '/change-password') {
+        await expect(page.getByRole('button', { name: 'Сменить пароль' })).toBeVisible();
+      }
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
       expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 1);

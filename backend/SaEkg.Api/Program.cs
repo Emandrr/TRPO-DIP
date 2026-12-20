@@ -9,7 +9,6 @@ using Microsoft.OpenApi.Models;
 using SaEkg.Api.Middleware;
 using SaEkg.Domain.Constants;
 using SaEkg.Domain.Entities;
-using SaEkg.Domain.Enums;
 using SaEkg.Infrastructure;
 using SaEkg.Infrastructure.Auth;
 using SaEkg.Infrastructure.Logging;
@@ -33,7 +32,8 @@ try
         .ReadFrom.Services(services)
         .Enrich.FromLogContext()
         .WriteTo.Console()
-        .WriteTo.Sink(services.GetRequiredService<SystemLogsSink>(), LogEventLevel.Information));
+        .WriteTo.Sink(services.GetRequiredService<SystemLogsSink>(), LogEventLevel.Information),
+        preserveStaticLogger: true);
 
     var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -129,23 +129,8 @@ try
 
             if (app.Environment.IsDevelopment())
             {
-                const string seedEmail = "admin@saekg.local";
-                if (!await db.Users.AnyAsync(u => u.Email == seedEmail))
-                {
-                    var hasher = scope.ServiceProvider.GetRequiredService<PasswordHasher<User>>();
-                    var admin = new User
-                    {
-                        Id = Guid.NewGuid(),
-                        Email = seedEmail,
-                        Role = UserRole.Admin,
-                        CreatedAt = DateTimeOffset.UtcNow,
-                        UpdatedAt = DateTimeOffset.UtcNow
-                    };
-                    admin.PasswordHash = hasher.HashPassword(admin, "AdminPass1");
-                    db.Users.Add(admin);
-                    await db.SaveChangesAsync();
-                    Log.Information("Development seed admin created: {Email}", seedEmail);
-                }
+                var hasher = scope.ServiceProvider.GetRequiredService<PasswordHasher<User>>();
+                await SaEkg.Api.DevSeed.EnsureAsync(db, hasher);
             }
         }
         catch (Exception ex)
