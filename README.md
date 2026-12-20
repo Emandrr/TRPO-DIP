@@ -33,6 +33,16 @@ docker compose -f infra/docker-compose.yml up --build
 - Web (заглушка nginx): `http://localhost:4200`
 - Swagger (Development): `http://localhost:8080/swagger`
 
+При первом запуске в Development создаются учётки:
+
+| Роль | Email | Пароль |
+|---|---|---|
+| Администратор | `admin@saekg.local` | `AdminPass1` |
+| Врач | `doctor@saekg.local` | `DoctorPass1` |
+| Пациент | `patient@saekg.local` | `Password1` |
+
+Пациент Иванов Иван Иванович уже с согласием и медкартой, закреплён за врачом. Для загрузки CSV есть устройство Holter A, серийный номер SN-100. Файлы для проверки лежат в `samples/`.
+
 Frontend в режиме разработки:
 
 ```bash
